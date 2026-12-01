@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "A player's public global competition record for either Doubles or Trebles crossline mode. Contains no PII; keyed by {userId}_{targetRing}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this leaderboard entry."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on the global competition leaderboard (1-40 characters)."
+        },
+        "characterId": {
+          "type": "string",
+          "enum": ["MAYA", "BARON", "VIPER", "CHROME"],
+          "description": "Equipped throwing character ID shown alongside the player's rank."
+        },
+        "targetRing": {
+          "type": "string",
+          "enum": ["DOUBLES", "TREBLES"],
+          "description": "Game mode ring for this leaderboard table."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["GLOBAL"],
+          "description": "Explicit visibility marker for global competition list queries."
+        },
+        "bestDarts": {
+          "type": "integer",
+          "description": "Fewest darts to clear all 10 crosslines (30-5000, or 0 if only streaks recorded so far)."
+        },
+        "bestTimeSeconds": {
+          "type": "integer",
+          "description": "Fastest completion time in seconds for all 10 crosslines (1-86400, or 0 if no completed run yet)."
+        },
+        "bestHitStreak": {
+          "type": "integer",
+          "description": "Longest consecutive target hit streak (0-1000)."
+        },
+        "bestCleanLineStreak": {
+          "type": "integer",
+          "description": "Most consecutive 3-dart line clears in a run (0-10)."
+        },
+        "bestAccuracyPercent": {
+          "type": "integer",
+          "description": "Best hit accuracy percentage achieved in a completed run (0-100)."
+        },
+        "gamesCompleted": {
+          "type": "integer",
+          "description": "Total completed 10-line games logged by this player in this mode (0-100000)."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Optional HTTPS YouTube video link (watch, shorts, live, or youtu.be) showing proof of the player completing the challenge (0-200 chars)."
+        },
+        "venueType": {
+          "type": "string",
+          "enum": ["NONE", "AT_HOME", "IN_A_PUB"],
+          "description": "Where the player recorded the challenge: AT_HOME, IN_A_PUB, or NONE."
+        },
+        "venueName": {
+          "type": "string",
+          "description": "Name of the pub, club, or home oche setup where the challenge was thrown (0-60 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the entry is created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the entry is last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "characterId",
+        "targetRing",
+        "visibility",
+        "bestDarts",
+        "bestTimeSeconds",
+        "bestHitStreak",
+        "bestCleanLineStreak",
+        "bestAccuracyPercent",
+        "gamesCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRoom": {
+      "title": "MatchRoom",
+      "description": "A live head-to-head online multiplayer room where a host and a guest race across all 10 crosslines in real time.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "6-character alphanumeric room code matching the document ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "IN_PROGRESS", "FINISHED"],
+          "description": "Lifecycle state of the match room."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility marker for open room browsing queries."
+        },
+        "targetRing": {
+          "type": "string",
+          "enum": ["DOUBLES", "TREBLES"],
+          "description": "Target ring rule for the room."
+        },
+        "bullRule": {
+          "type": "string",
+          "enum": ["ANY_BULL", "INNER_BULL_ONLY"],
+          "description": "Bullseye rule for the room."
+        },
+        "sweepDirection": {
+          "type": "string",
+          "enum": ["CLOCKWISE", "COUNTER_CLOCKWISE"],
+          "description": "Rotation direction around the 10 crosslines."
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Public display name of the host (1-40 characters)."
+        },
+        "hostCharacterId": {
+          "type": "string",
+          "enum": ["MAYA", "BARON", "VIPER", "CHROME"],
+          "description": "Host's throwing character."
+        },
+        "hostStageIndex": {
+          "type": "integer",
+          "description": "Host's current crossline stage index (0-9)."
+        },
+        "hostClearedCount": {
+          "type": "integer",
+          "description": "Targets cleared by the host on their current stage (0-3)."
+        },
+        "hostTotalDarts": {
+          "type": "integer",
+          "description": "Total darts thrown by the host in this match (0-5000)."
+        },
+        "hostCompletedLines": {
+          "type": "integer",
+          "description": "Total crosslines finished by the host (0-10)."
+        },
+        "hostFinished": {
+          "type": "boolean",
+          "description": "Whether the host has cleared all 10 crosslines."
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the joining opponent (empty string while WAITING)."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Public display name of the guest opponent (0-40 characters)."
+        },
+        "guestCharacterId": {
+          "type": "string",
+          "enum": ["MAYA", "BARON", "VIPER", "CHROME"],
+          "description": "Guest's throwing character."
+        },
+        "guestStageIndex": {
+          "type": "integer",
+          "description": "Guest's current crossline stage index (0-9)."
+        },
+        "guestClearedCount": {
+          "type": "integer",
+          "description": "Targets cleared by the guest on their current stage (0-3)."
+        },
+        "guestTotalDarts": {
+          "type": "integer",
+          "description": "Total darts thrown by the guest in this match (0-5000)."
+        },
+        "guestCompletedLines": {
+          "type": "integer",
+          "description": "Total crosslines finished by the guest (0-10)."
+        },
+        "guestFinished": {
+          "type": "boolean",
+          "description": "Whether the guest has cleared all 10 crosslines."
+        },
+        "winnerId": {
+          "type": "string",
+          "description": "UID of the player who won the match (empty string until FINISHED)."
+        },
+        "winnerName": {
+          "type": "string",
+          "description": "Public display name of the winning player (0-40 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the room is created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the room is updated."
+        }
+      },
+      "required": [
+        "roomCode",
+        "status",
+        "visibility",
+        "targetRing",
+        "bullRule",
+        "sweepDirection",
+        "hostId",
+        "hostName",
+        "hostCharacterId",
+        "hostStageIndex",
+        "hostClearedCount",
+        "hostTotalDarts",
+        "hostCompletedLines",
+        "hostFinished",
+        "guestId",
+        "guestName",
+        "guestCharacterId",
+        "guestStageIndex",
+        "guestClearedCount",
+        "guestTotalDarts",
+        "guestCompletedLines",
+        "guestFinished",
+        "winnerId",
+        "winnerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PubTeamPass": {
+      "title": "PubTeamPass",
+      "description": "A registered pub darts team 10-player license pass (10 downloads for the price of 8) that generates a shareable invite link/code so up to 10 darts team members at the pub can unlock the full game.",
+      "type": "object",
+      "properties": {
+        "passCode": {
+          "type": "string",
+          "description": "8-character uppercase alphanumeric invite code matching the document ID."
+        },
+        "pubName": {
+          "type": "string",
+          "description": "Registered name of the pub or darts team (1-60 characters)."
+        },
+        "captainId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the pub landlord or team captain who registered the pass."
+        },
+        "captainName": {
+          "type": "string",
+          "description": "Public display name of the pub captain (1-40 characters)."
+        },
+        "totalSeats": {
+          "type": "integer",
+          "description": "Total full-game download seats included in the pub team bundle (10)."
+        },
+        "claimedSeatCount": {
+          "type": "integer",
+          "description": "Number of team seats currently claimed (1-10)."
+        },
+        "claimedMemberIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of Firebase Auth UIDs of the pub darts team members who have claimed a seat (1-10)."
+        },
+        "claimedMemberNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Display names of the darts team members who have claimed a seat (1-10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the pub pass is registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when a seat is claimed."
+        }
+      },
+      "required": [
+        "passCode",
+        "pubName",
+        "captainId",
+        "captainName",
+        "totalSeats",
+        "claimedSeatCount",
+        "claimedMemberIds",
+        "claimedMemberNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard_entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Global competition entries for Doubles and Trebles modes, keyed by {userId}_{targetRing}."
+    },
+    "/match_rooms/{roomId}": {
+      "schema": {
+        "$ref": "#/entities/MatchRoom"
+      },
+      "description": "Live head-to-head online multiplayer match rooms keyed by 6-character room code."
+    },
+    "/pub_team_passes/{passCode}": {
+      "schema": {
+        "$ref": "#/entities/PubTeamPass"
+      },
+      "description": "Registered 10-player pub darts team license passes keyed by 8-character invite code."
+    }
+  }
+}

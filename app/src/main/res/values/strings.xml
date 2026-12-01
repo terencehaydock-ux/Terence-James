@@ -1,0 +1,339 @@
+<resources>
+    <string name="app_name">Crossline Darts</string>
+
+    <!-- Mode & Ring Switchers -->
+    <string name="mode_scorer">Scorer</string>
+    <string name="mode_throw">Throw</string>
+    <string name="ring_doubles">Doubles</string>
+    <string name="ring_trebles">Trebles</string>
+
+    <!-- HUD & Stats -->
+    <string name="stat_line_label">LINE</string>
+    <string name="stat_time_label">TIME</string>
+    <string name="stat_streak_label">STREAK</string>
+    <string name="stat_darts_label">DARTS</string>
+    <string name="stat_pace_label">PACE</string>
+    <string name="stat_accuracy_label">HIT %</string>
+    <string name="stat_best_label">RECORDS</string>
+    <string name="visit_label">VISIT %1$d</string>
+    <string name="targets_remaining_count">%1$d left on this line</string>
+    <string name="all_targets_cleared">Line cleared!</string>
+
+    <!-- Target Deck -->
+    <string name="target_bull_label">BULL</string>
+    <string name="target_red_bull_label">50 BULL</string>
+    <string name="target_status_hit">HIT</string>
+    <string name="target_status_needed">OPEN</string>
+    <string name="target_status_aim_now">AIM NOW</string>
+    <string name="target_status_wait_turn">NEXT</string>
+    <string name="visit_target_arrow_badge">ARROW %1$d/3 → %2$s</string>
+    <string name="action_miss">MISS</string>
+    <string name="action_miss_target">MISS %1$s → %2$s</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_reset">New Game</string>
+    <string name="action_next_visit">Pull Darts</string>
+
+    <!-- Throw Mode Instructions -->
+    <string name="throw_hint_ready">Drag to aim (Right-click/RMB to steady) — release to throw</string>
+    <string name="throw_hint_ready_ordered">Arrow %1$d/3: Aim at %2$s (RMB to steady) — release to throw</string>
+    <string name="throw_hint_aiming">Aiming (%1$d%% steady) • Hold RMB to lock steady</string>
+    <string name="throw_hint_steady_aiming">RMB STEADY LOCK (%1$d%%) • Release or Left-Click to fire</string>
+    <string name="throw_steady_chip_on">RMB STEADY ON</string>
+    <string name="throw_steady_chip_off">RMB STEADY</string>
+    <string name="scorer_hint">Tap a target, tap the board, or hold Right Mouse Button to aim &amp; steady</string>
+    <string name="scorer_hint_ordered">Arrow %1$d/3: Throw at %2$s (hit or miss moves to %3$s • RMB to aim)</string>
+
+    <!-- Feedback Banners -->
+    <string name="banner_line_cleared">LINE %1$d CLEARED in %2$d darts — Moving to %3$s • BULL • %4$s</string>
+    <string name="banner_already_cleared">%1$s already hit — still need %2$s</string>
+    <string name="banner_hit_target">Nice! %1$s locked in</string>
+    <string name="banner_hit_target_ordered">Nice! %1$s locked in — Next arrow: %2$s</string>
+    <string name="banner_miss_bed">Hit %1$s — need %2$s</string>
+    <string name="banner_miss_bed_ordered">Hit %1$s (needed %2$s) — Next arrow: %3$s</string>
+    <string name="banner_miss_board">Off target — need %1$s</string>
+    <string name="banner_miss_board_ordered">Missed %1$s — Next arrow: %2$s</string>
+    <string name="banner_dart_dropped">Dropped dart! (%1$s lost) — need %2$s</string>
+    <string name="banner_dart_dropped_generic">Dropped dart! Fell to the floor — need %1$s</string>
+    <string name="banner_dart_dropped_ordered">Dropped dart on %1$s — Next arrow: %2$s</string>
+
+    <!-- Sequence Sheet -->
+    <string name="sequence_sheet_title">%1$s Sequence</string>
+    <string name="sequence_sheet_subtitle">Clear both opposite %1$s &amp; bull in any order to rotate around the board</string>
+    <string name="sequence_status_active">ACTIVE</string>
+    <string name="sequence_status_done">%1$d darts</string>
+    <string name="sequence_status_upcoming">NEXT</string>
+
+    <!-- Settings Sheet -->
+    <string name="settings_title">Game Rules &amp; Options</string>
+    <string name="settings_throw_order_title">3-Arrow Target Order</string>
+    <string name="settings_throw_order_one_per_target">1 Arrow Per Target (%1$s11 → Bull → %1$s6)</string>
+    <string name="settings_throw_order_one_per_target_desc">Each arrow steps to the next target on the line even if you miss</string>
+    <string name="settings_throw_order_any">Any Order (Free Throw)</string>
+    <string name="settings_throw_order_any_desc">Throw at any open target on the current crossline in any order</string>
+    <string name="settings_target_ring_title">Target Ring</string>
+    <string name="settings_ring_doubles">Doubles (D11 • Bull • D6)</string>
+    <string name="settings_ring_trebles">Trebles (T11 • Bull • T6)</string>
+    <string name="settings_bull_rule_title">Bullseye Rule</string>
+    <string name="settings_bull_any">Outer &amp; Inner Bull (25 / 50)</string>
+    <string name="settings_bull_inner_only">Red Bull Only (50)</string>
+    <string name="settings_direction_title">Rotation Sequence</string>
+    <string name="settings_direction_cw">Clockwise (%1$s11•%1$s6 → %1$s14•%1$s10…)</string>
+    <string name="settings_direction_ccw">Counter-Clockwise (%1$s11•%1$s6 → %1$s8•%1$s13…)</string>
+    <string name="settings_sound_title">Sound Effects</string>
+    <string name="settings_sound_desc">Dart throw whooshes, board hit thwacks, bullseye chimes &amp; milestone fanfares</string>
+    <string name="settings_haptics_title">Haptic Feedback</string>
+    <string name="settings_haptics_desc">Tactile vibration on dart impacts and line clears</string>
+    <string name="settings_drop_rate_title">Dropped Dart Chance</string>
+    <string name="settings_drop_rate_desc">Random bounce-outs &amp; slips per 100 darts (avg ~2 in 100)</string>
+    <string name="settings_drop_rate_value">%1$d / 100 (%1$d%%)</string>
+    <string name="settings_drop_rate_off">Off (0 / 100)</string>
+    <string name="settings_drop_preset_off">Off</string>
+    <string name="settings_drop_preset_avg">2% Avg</string>
+    <string name="settings_drop_preset_high">5%</string>
+    <string name="settings_drop_preset_chaos">10%</string>
+    <string name="settings_how_to_play_title">How Crossline Works</string>
+    <string name="settings_how_to_play_body">Start on the horizontal line: Double 11, Bullseye, and Double 6 (or switch to Trebles for T11, Bullseye, and T6). Under the 1 Arrow Per Target rule, throw your 1st arrow at 11, your 2nd arrow at the Bull, and your 3rd arrow at 6—even if you miss a target, your next arrow moves on to the next target along the line. Once all three targets on the line are hit, the board rotates one step (14 • Bull • 10) through all 10 diameters.</string>
+
+    <!-- Victory Screen -->
+    <string name="victory_badge">BOARD CONQUERED</string>
+    <string name="victory_title">All 10 Lines Cleared!</string>
+    <string name="victory_total_darts">Total Darts</string>
+    <string name="victory_time">Time</string>
+    <string name="victory_accuracy">Hit Rate</string>
+    <string name="victory_best_streak">Best Streak</string>
+    <string name="victory_best_line">Sharpest Line</string>
+    <string name="victory_breakdown_title">Darts Per Crossline</string>
+    <string name="victory_new_best">NEW PERSONAL RECORD</string>
+    <string name="victory_new_best_time">NEW FASTEST TIME</string>
+    <string name="victory_new_best_darts">NEW FEWEST DARTS</string>
+    <string name="victory_new_best_streak">NEW BEST STREAK</string>
+    <string name="victory_view_records">Records</string>
+    <string name="victory_play_again">Play Again</string>
+    <string name="victory_review_board">View Board</string>
+    <string name="victory_dropped_summary">%1$d dropped dart(s) during this run</string>
+    <string name="victory_clean_lines_summary">%1$d/10 Clean 3-Dart Lines</string>
+    <string name="victory_share_scorecard_cta">Share Scorecard &amp; Challenge Pub</string>
+    <string name="victory_link_youtube_cta">Link YouTube Video for Top 8</string>
+
+    <!-- Character Picker -->
+    <string name="character_sheet_title">Choose Your Thrower</string>
+    <string name="character_sheet_subtitle">Pick your character\'s throwing arm and signature darts</string>
+    <string name="pro_tag">PRO</string>
+
+    <!-- Crossline Pro Unlock (Google Play Billing) -->
+    <string name="pro_badge_one_time">FULL GAME UNLOCK • £1.99 ONE-TIME</string>
+    <string name="pro_badge_unlocked">FULL GAME UNLOCKED</string>
+    <string name="pro_sheet_title">Unlock Full Game</string>
+    <string name="pro_sheet_subtitle">Enjoy basic Doubles gameplay free forever, or unlock every mode, thrower, board theme, dart set, and custom rule for a single £1.99 purchase.</string>
+    <string name="pro_perk_trebles_title">Trebles Crossline Mode</string>
+    <string name="pro_perk_trebles_desc">Play the full 10-line sweep across all 20 treble beds (T11 • Bull • T6 → T14 • Bull • T10).</string>
+    <string name="pro_perk_characters_title">All 4 Throwers, Boards &amp; Pro Darts</string>
+    <string name="pro_perk_characters_desc">Unlock Arthur \"The Baron\", Devon \"Viper\", Chrome-9, plus all Arena/Neon boards and tungsten dart sets.</string>
+    <string name="pro_perk_drop_rate_title">Custom Rules &amp; Bounce-Out Odds</string>
+    <string name="pro_perk_drop_rate_desc" formatted="false">Customize target order rules and adjust bounce-out probability from Off (0%) up to 15%.</string>
+    <string name="pro_unlock_cta">Unlock All Features — %1$s</string>
+    <string name="pro_unlocked_done">All Features Unlocked</string>
+    <string name="pro_restore_purchase">Restore Purchase</string>
+    <string name="pro_billing_footnote">One-time £1.99 payment via Google Play. No subscriptions, no ads.</string>
+    <string name="settings_pro_banner_title">Unlock All Features (%1$s)</string>
+    <string name="settings_pro_banner_desc">Trebles mode, all throwers, boards, pro darts &amp; custom rules</string>
+    <string name="settings_pro_active_title">Full Game Unlocked</string>
+    <string name="settings_pro_active_desc">Thank you! All modes, throwers, boards, darts, and custom rules are active.</string>
+    <string name="billing_status_connecting">Connecting to Google Play…</string>
+    <string name="billing_status_pending">Payment is pending with Google Play. Features unlock automatically once payment clears.</string>
+    <string name="billing_status_purchased">Purchase complete! All Crossline Darts features are now unlocked.</string>
+    <string name="billing_status_restored">Purchase restored! Welcome back to the full game.</string>
+    <string name="billing_status_not_found">No previous purchase was found on this Google Play account.</string>
+    <string name="billing_status_canceled">Purchase canceled — no charge was made.</string>
+    <string name="billing_status_store_not_ready">Google Play Billing is ready for product ID \"crossline_pro_unlock\" (£1.99) and \"pub_team_10_pack\" (£15.92). Publish an internal or closed test build on Play Console with these product IDs to complete live purchases.</string>
+    <string name="billing_status_error">Google Play Billing could not complete the request. Please try again.</string>
+
+    <!-- Pub & Darts Team 10-Pack License (10 Downloads for the Price of 8) -->
+    <string name="pub_pack_badge">PUB DARTS TEAM 10-PACK • 10 FOR THE PRICE OF 8</string>
+    <string name="pub_pack_title">Register Your Pub &amp; Darts Team (10 Downloads for %1$s)</string>
+    <string name="pub_pack_subtitle">Get 10 full-game downloads for the price of 8 (save £3.98 / 20%% off £19.90). Register your pub to generate a shareable download &amp; unlock link you can send straight to every player on your pub\'s darts team.</string>
+    <string name="pub_pack_tab_register">Register Pub (10-Pack)</string>
+    <string name="pub_pack_tab_redeem">Have a Team Link / Code?</string>
+    <string name="pub_pack_name_label">Pub or Darts Team Name</string>
+    <string name="pub_pack_name_hint">e.g. The Red Lion Darts Team</string>
+    <string name="pub_pack_captain_label">Landlord / Captain Name</string>
+    <string name="pub_pack_buy_and_register_cta">Buy 10-Player Pub Pack — %1$s (Price of 8)</string>
+    <string name="pub_pack_generate_link_cta">Register Pub &amp; Generate 10-Player Team Link</string>
+    <string name="pub_pack_sign_in_prompt">Sign in with Google below to register your pub\'s 10-seat team link or redeem a team seat.</string>
+    <string name="pub_pack_active_badge">ACTIVE PUB TEAM LICENSE</string>
+    <string name="pub_pack_seats_counter">%1$d of %2$d Team Downloads Claimed (%3$d Left)</string>
+    <string name="pub_pack_code_label">PUB TEAM CODE: %1$s</string>
+    <string name="pub_pack_share_link_cta">Send Download Link to Darts Team</string>
+    <string name="pub_pack_copy_link_cta">Copy Team Invite Link</string>
+    <string name="pub_pack_link_copied">Team download link copied to clipboard!</string>
+    <string name="pub_pack_roster_label">Claimed Team Roster (%1$d/%2$d):</string>
+    <string name="pub_pack_redeem_title">Join Your Pub\'s Darts Team License</string>
+    <string name="pub_pack_redeem_desc">Paste the invite link or 8-character Pub Team Code sent by your landlord or team captain to unlock the full £1.99 game at no cost.</string>
+    <string name="pub_pack_redeem_input_label">Pub Team Link or 8-Char Code</string>
+    <string name="pub_pack_redeem_input_hint">e.g. PUB7K9M2 or https://crosslinedarts.app/pub-team?code=...</string>
+    <string name="pub_pack_redeem_player_label">Your Darts Player Name</string>
+    <string name="pub_pack_redeem_cta">Claim My Pub Team Download</string>
+
+    <!-- Cosmetics & Milestone Upgrade Progression -->
+    <string name="cosmetics_sheet_title">Oche Upgrades &amp; Milestones</string>
+    <string name="cosmetics_sheet_subtitle">Upgrades unlock automatically every time your completion time or dart efficiency hits a new milestone</string>
+    <string name="cosmetics_tab_boards">Boards (%1$d/%2$d)</string>
+    <string name="cosmetics_tab_darts">Darts (%1$d/%2$d)</string>
+    <string name="cosmetics_owned_badge">UNLOCKED</string>
+    <string name="cosmetics_preview_locked">LIVE PREVIEW</string>
+    <string name="cosmetics_preview_equipped">EQUIPPED</string>
+    <string name="cosmetics_status_equipped">EQUIPPED</string>
+    <string name="cosmetics_status_free">STARTER</string>
+    <string name="cosmetics_status_equip">EQUIP</string>
+    <string name="cosmetics_status_pack">MILESTONE</string>
+    <string name="cosmetics_status_preview">PREVIEW</string>
+    <string name="cosmetics_milestone_banner_title">Your Personal Best Efficiency &amp; Time</string>
+    <string name="cosmetics_milestone_banner_stats">Best Darts: %1$s • Fastest Time: %2$s</string>
+    <string name="cosmetics_milestone_banner_empty">No completed 10-line sweep yet — clear all 10 crosslines to start unlocking board and dart upgrades!</string>
+    <string name="cosmetics_milestone_target_badge">MILESTONE: %1$s</string>
+    <string name="cosmetics_pro_required_note">Upgrade milestones are active in the Full Game. Reach each efficiency or time target to permanently unlock its board &amp; dart set.</string>
+    <string name="cosmetics_open_pro_cta">Unlock Full Game to Equip Milestone Upgrades</string>
+    <string name="cosmetics_all_owned_message">Every board theme and pro dart set milestone has been conquered! Tap any style above to equip it.</string>
+    <string name="cosmetics_settings_card_title">Board &amp; Dart Milestone Upgrades</string>
+    <string name="cosmetics_settings_card_desc">%1$s • %2$s (Unlock via Time &amp; Dart Milestones)</string>
+    <string name="victory_milestone_unlocked_title">NEW MILESTONE UPGRADE UNLOCKED!</string>
+
+    <!-- High Scores & Global Competition Sheet -->
+    <string name="records_sheet_title">Competition &amp; Records</string>
+    <string name="records_sheet_subtitle">Personal DataStore records &amp; live global rankings</string>
+    <string name="records_scope_global">Global</string>
+    <string name="records_scope_personal">Personal</string>
+    <string name="records_fastest_time">Fastest Time</string>
+    <string name="records_fewest_darts">Fewest Darts</string>
+    <string name="records_best_hit_streak">Best Hit Streak</string>
+    <string name="records_best_clean_streak">3-Dart Line Streak</string>
+    <string name="records_games_completed">%1$d completed run(s)</string>
+    <string name="records_current_run_strip">Current run: %1$s • Streak %2$d</string>
+    <string name="records_top_runs_title">Top 5 Completed Runs</string>
+    <string name="records_empty_title">No Completed Runs Yet</string>
+    <string name="records_empty_desc">Clear all 10 crosslines to log your first completion time and fewest-darts record. Hit streaks save automatically as you throw!</string>
+    <string name="records_run_row_darts">%1$d darts</string>
+    <string name="records_run_row_meta">Time %1$s • Streak %2$d • %3$d%% hit</string>
+    <string name="records_reset_button">Reset Personal Records</string>
+    <string name="records_reset_confirm">Tap again to confirm clearing all local records</string>
+    <string name="records_settings_card_title">Global Competition &amp; Records</string>
+    <string name="records_settings_card_desc_empty">Compare times, darts &amp; streaks locally or worldwide</string>
+    <string name="records_settings_card_desc_filled">Best: %1$s • %2$s • %3$d streak</string>
+
+    <!-- Global Competition & Google Sign-In -->
+    <string name="competition_sign_in_title">Join the Global Competition</string>
+    <string name="competition_sign_in_desc">Sign in with Google to compete worldwide on fewest darts, fastest completion times, and longest hit streaks. Your existing local records sync automatically.</string>
+    <string name="competition_sign_in_cta">Sign in with Google</string>
+    <string name="competition_signing_in">Signing in…</string>
+    <string name="competition_sign_out">Sign Out</string>
+    <string name="competition_signed_in_as">Competing as %1$s</string>
+    <string name="competition_rank_badge">Rank #%1$d of %2$d</string>
+    <string name="competition_unranked_badge">Play a run to rank</string>
+    <string name="competition_sync_syncing">Syncing…</string>
+    <string name="competition_sync_synced">Cloud Synced</string>
+    <string name="competition_sync_now">Sync Now</string>
+    <string name="competition_sort_darts">Fewest Darts</string>
+    <string name="competition_sort_time">Fastest Time</string>
+    <string name="competition_sort_streak">Best Streak</string>
+    <string name="competition_you_tag">YOU</string>
+    <string name="competition_empty_title">No Ranked Players Yet</string>
+    <string name="competition_empty_desc">Complete all 10 crosslines in %1$s to claim #1 on the global leaderboard!</string>
+    <string name="competition_empty_streak_desc">Hit consecutive targets in %1$s to set the first global hit streak!</string>
+    <string name="competition_error_title">Could Not Load Leaderboard</string>
+    <string name="competition_row_meta_full">%1$s • %2$d darts • %3$d streak • %4$d%%</string>
+    <string name="competition_row_meta_streak">%1$d clean lines • %2$d runs</string>
+    <string name="competition_metric_darts">%1$dd</string>
+    <string name="competition_metric_streak">%1$d hit</string>
+    <string name="competition_withdraw_button">Remove My Global Score</string>
+    <string name="competition_withdraw_confirm">Tap again to remove your score from global rankings</string>
+    <string name="victory_global_synced">Synced to Global Competition</string>
+    <string name="victory_global_cta">Compete Globally</string>
+
+    <!-- Viral YouTube Challenge & Monthly Top 8 Live Finals -->
+    <string name="competition_top8_banner_badge">MONTHLY TOP 8 LIVE TOURNAMENT</string>
+    <string name="competition_top8_banner_title">Film Your Run • Qualify for the Monthly Live Finals</string>
+    <string name="competition_top8_banner_desc">Upload your Crossline Challenge run at home or in a pub to YouTube and link it here. At the end of every month, the Top 8 players qualify for the live mini-tournament!</string>
+    <string name="competition_submit_video_cta">Link YouTube Challenge Video</string>
+    <string name="competition_update_video_cta">Update My YouTube Challenge Video</string>
+    <string name="competition_view_standings">Standings</string>
+    <string name="competition_view_top8_bracket">Top 8 Live Bracket</string>
+    <string name="competition_filter_all_runs">All Ranked</string>
+    <string name="competition_filter_video_only">YouTube Proof Only</string>
+    <string name="competition_top8_qualifier_tag">TOP 8</string>
+    <string name="competition_top8_cutoff_divider">— MONTHLY TOP 8 LIVE FINALS CUTOFF —</string>
+    <string name="competition_watch_youtube_cta">WATCH</string>
+    <string name="competition_venue_home_badge">At Home</string>
+    <string name="competition_venue_pub_badge">In a Pub</string>
+    <string name="competition_venue_badge_with_name">%1$s • %2$s</string>
+    <string name="competition_bracket_header_title">%1$s Monthly Top 8 Live Finals</string>
+    <string name="competition_bracket_header_subtitle">End-of-month live mini-tournament bracket seeded from the Top 8 leaderboard</string>
+    <string name="competition_bracket_qf_title">QUARTER-FINALS (LIVE SEEDING)</string>
+    <string name="competition_bracket_sf_title">SEMI-FINALS &amp; GRAND FINAL</string>
+    <string name="competition_bracket_sf_desc">QF1 Winner vs QF2 Winner • QF3 Winner vs QF4 Winner → Monthly Live Champion</string>
+    <string name="competition_bracket_open_seed">Open Qualifier Spot — Upload a Run to Claim</string>
+    <string name="competition_video_dialog_title">Submit YouTube Challenge</string>
+    <string name="competition_video_dialog_subtitle">Film your %1$s Crossline challenge at home or in your local pub, upload it to YouTube (or YouTube Shorts), and link your run below.</string>
+    <string name="competition_video_name_label">Your Thrower / Display Name</string>
+    <string name="competition_video_venue_label">Where Did You Throw?</string>
+    <string name="competition_video_venue_home">At Home</string>
+    <string name="competition_video_venue_pub">In a Pub / Club</string>
+    <string name="competition_video_venue_name_label">Pub or Home Oche Name (optional)</string>
+    <string name="competition_video_venue_name_hint">e.g. The Red Lion or Garage Oche</string>
+    <string name="competition_video_darts_label">Total Darts</string>
+    <string name="competition_video_time_label">Time (sec)</string>
+    <string name="competition_video_url_label">YouTube Video or Shorts Link</string>
+    <string name="competition_video_url_hint">https://youtu.be/... or youtube.com/shorts/...</string>
+    <string name="competition_video_open_youtube_upload">Open YouTube App to Upload Video</string>
+    <string name="competition_video_submit_cta">Post Challenge to Leaderboard</string>
+    <string name="competition_video_cancel_cta">Cancel</string>
+
+    <!-- Multiplayer (Play vs AI & Live Online Rooms) -->
+    <string name="multiplayer_button_label">VS</string>
+    <string name="multiplayer_sheet_title">Multiplayer Arena</string>
+    <string name="multiplayer_sheet_subtitle">Race an AI bot locally or host &amp; join a live online match room</string>
+    <string name="multiplayer_tab_ai">VS AI Bot</string>
+    <string name="multiplayer_tab_online">Online Match</string>
+    <string name="multiplayer_ai_active_badge">AI RACE ACTIVE</string>
+    <string name="multiplayer_ai_hit_rate">%1$d%% Hit Rate • %2$s</string>
+    <string name="multiplayer_ai_race_cta">Race AI</string>
+    <string name="multiplayer_ai_rematch_cta">Restart AI Race</string>
+    <string name="multiplayer_ai_stop_cta">End AI Match</string>
+    <string name="multiplayer_online_host_title">Host a Live Match Room</string>
+    <string name="multiplayer_online_host_desc">Creates a room using your current rules (%1$s) and gives you a 6-character code anyone can join from elsewhere.</string>
+    <string name="multiplayer_online_host_cta">Create Match Room</string>
+    <string name="multiplayer_online_join_title">Join by Room Code</string>
+    <string name="multiplayer_online_join_hint">6-CHAR CODE (e.g. DART99)</string>
+    <string name="multiplayer_online_join_cta">Join</string>
+    <string name="multiplayer_online_open_rooms_title">Open Waiting Rooms</string>
+    <string name="multiplayer_online_open_rooms_empty">No public rooms waiting right now — create a room above and share your 6-character code, or wait for a challenger to join!</string>
+    <string name="multiplayer_online_join_room_cta">Join Match</string>
+    <string name="multiplayer_room_code_label">ROOM CODE</string>
+    <string name="multiplayer_room_waiting_title">Waiting for Challenger…</string>
+    <string name="multiplayer_room_waiting_desc">Share room code %1$s with a friend, or leave this room open in the lobby for anyone to join.</string>
+    <string name="multiplayer_room_live_badge">LIVE HEAD-TO-HEAD</string>
+    <string name="multiplayer_room_finished_badge">MATCH COMPLETE</string>
+    <string name="multiplayer_leave_room_cta">Leave Room</string>
+    <string name="multiplayer_hud_you">YOU</string>
+    <string name="multiplayer_hud_vs">VS</string>
+    <string name="multiplayer_hud_waiting_short">ROOM %1$s • Waiting for player to join…</string>
+    <string name="multiplayer_hud_you_won">YOU WON THE RACE!</string>
+    <string name="multiplayer_hud_opponent_won">%1$s WON (%2$d DARTS)</string>
+    <string name="victory_versus_won_title">Head-to-Head Victory vs %1$s!</string>
+    <string name="victory_versus_lost_title">%1$s Finished First (%2$d Darts)</string>
+    <string name="victory_versus_summary">You: %1$d darts • %2$s: %3$d darts (%4$d/10 lines)</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_multiplayer_button">Play multiplayer versus AI or online opponent</string>
+    <string name="cd_sequence_button">View all 10 crosslines in sequence</string>
+    <string name="cd_settings_button">Game rules and settings</string>
+    <string name="cd_cosmetics_button">Customize board themes and dart styles</string>
+    <string name="cd_records_button">View personal records and global competition leaderboard</string>
+    <string name="cd_restart_button">Start a new game</string>
+    <string name="cd_undo_button">Undo last dart</string>
+    <string name="cd_character_button">Choose throwing character</string>
+    <string name="cd_pro_locked">Requires Crossline Pro</string>
+    <string name="cd_cosmetic_locked">Unlock cosmetic pack</string>
+    <string name="cd_dartboard">Interactive dartboard showing active crossline targets</string>
+    <string name="cd_close_sheet">Close</string>
+    <string name="cd_sign_out">Sign out of Google competition account</string>
+</resources>

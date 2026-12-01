@@ -1,0 +1,100 @@
+package com.example.game
+
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.Color
+import com.example.R
+
+enum class ThrowCharacter(
+    val displayName: String,
+    val shortName: String,
+    val nickname: String,
+    val styleSummary: String,
+    @DrawableRes val avatarRes: Int,
+    val skinBase: Color,
+    val skinShadow: Color,
+    val skinHighlight: Color,
+    val sleevePrimary: Color,
+    val sleeveAccent: Color,
+    val accessoryColor: Color,
+    val dartFlightPrimary: Color,
+    val dartFlightSecondary: Color,
+    val dartBarrelColor: Color,
+    val isRobotic: Boolean = false,
+    val hasWristband: Boolean = false,
+    val hasWatch: Boolean = false,
+    val hasForearmStripe: Boolean = false,
+    val requiresPro: Boolean = false
+) {
+    MAYA(
+        displayName = "Maya \"Ace\"",
+        shortName = "Maya",
+        nickname = "Street Sharpshooter",
+        styleSummary = "Emerald jersey • White wristband • Gold flights",
+        avatarRes = R.drawable.img_char_maya,
+        skinBase = Color(0xFFD69E73),
+        skinShadow = Color(0xFFA87148),
+        skinHighlight = Color(0xFFEBC09C),
+        sleevePrimary = Color(0xFF156E42),
+        sleeveAccent = Color(0xFFF2B84B),
+        accessoryColor = Color(0xFFF4EFE6),
+        dartFlightPrimary = Color(0xFF22C55E),
+        dartFlightSecondary = Color(0xFFF2B84B),
+        dartBarrelColor = Color(0xFFD4A74A),
+        hasWristband = true,
+        requiresPro = false
+    ),
+    ARTHUR(
+        displayName = "Arthur \"The Baron\"",
+        shortName = "Arthur",
+        nickname = "Classic Pub Legend",
+        styleSummary = "Rolled white cuff • Gold watch • Crimson flights",
+        avatarRes = R.drawable.img_char_arthur,
+        skinBase = Color(0xFFE5B499),
+        skinShadow = Color(0xFFBA8469),
+        skinHighlight = Color(0xFFF5D1BC),
+        sleevePrimary = Color(0xFF2E343A),
+        sleeveAccent = Color(0xFFEBE4D8),
+        accessoryColor = Color(0xFFE5B24C),
+        dartFlightPrimary = Color(0xFFD93829),
+        dartFlightSecondary = Color(0xFFF4EFE6),
+        dartBarrelColor = Color(0xFFC5CCD3),
+        hasWatch = true,
+        requiresPro = true
+    ),
+    DEVON(
+        displayName = "Devon \"Viper\"",
+        shortName = "Devon",
+        nickname = "Championship Pro",
+        styleSummary = "Black & gold pro sleeve • Tungsten amber darts",
+        avatarRes = R.drawable.img_char_devon,
+        skinBase = Color(0xFF7B4B31),
+        skinShadow = Color(0xFF522F1C),
+        skinHighlight = Color(0xFF9C6648),
+        sleevePrimary = Color(0xFF171C21),
+        sleeveAccent = Color(0xFFF2B84B),
+        accessoryColor = Color(0xFFF2B84B),
+        dartFlightPrimary = Color(0xFFF2B84B),
+        dartFlightSecondary = Color(0xFF1A1E24),
+        dartBarrelColor = Color(0xFF2F3740),
+        hasForearmStripe = true,
+        requiresPro = true
+    ),
+    CHROME_9(
+        displayName = "Chrome-9",
+        shortName = "Chrome-9",
+        nickname = "Cyber Precision Unit",
+        styleSummary = "Titanium servo arm • Cyan-gold pulse flights",
+        avatarRes = R.drawable.img_char_chrome,
+        skinBase = Color(0xFF9DA9B4),
+        skinShadow = Color(0xFF56626E),
+        skinHighlight = Color(0xFFDCE5EC),
+        sleevePrimary = Color(0xFF1E262E),
+        sleeveAccent = Color(0xFF38BDF8),
+        accessoryColor = Color(0xFF38BDF8),
+        dartFlightPrimary = Color(0xFF38BDF8),
+        dartFlightSecondary = Color(0xFFF2B84B),
+        dartBarrelColor = Color(0xFFCBD5E1),
+        isRobotic = true,
+        requiresPro = true
+    )
+}

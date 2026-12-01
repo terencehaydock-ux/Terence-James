@@ -1,0 +1,344 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidYouTubeUrl(url) {
+      return url is string &&
+             url.size() <= 200 &&
+             (url == '' ||
+              url.matches('^https://(www\\.|m\\.)?(youtube\\.com/(watch\\?v=|shorts/|live/)|youtu\\.be/)[A-Za-z0-9_\\-]{6,64}.*$'));
+    }
+
+    function isValidLeaderboardEntry(data) {
+      let hasRunConsistency =
+        (data.gamesCompleted == 0 && data.bestDarts == 0 && data.bestTimeSeconds == 0 && data.bestAccuracyPercent == 0) ||
+        (data.gamesCompleted >= 1 && data.gamesCompleted <= 100000 &&
+         data.bestDarts >= 30 && data.bestDarts <= 5000 &&
+         data.bestTimeSeconds >= 1 && data.bestTimeSeconds <= 86400 &&
+         data.bestAccuracyPercent >= 0 && data.bestAccuracyPercent <= 100);
+
+      let validOptionalVideoFields =
+        (!('youtubeUrl' in data) || isValidYouTubeUrl(data.youtubeUrl)) &&
+        (!('venueType' in data) || (data.venueType is string && data.venueType in ['NONE', 'AT_HOME', 'IN_A_PUB'])) &&
+        (!('venueName' in data) || (data.venueName is string && data.venueName.size() <= 60));
+
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.characterId is string && data.characterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.targetRing is string && data.targetRing in ['DOUBLES', 'TREBLES'] &&
+             data.visibility is string && data.visibility == 'GLOBAL' &&
+             data.bestDarts is int &&
+             data.bestTimeSeconds is int &&
+             data.bestHitStreak is int && data.bestHitStreak >= 0 && data.bestHitStreak <= 1000 &&
+             data.bestCleanLineStreak is int && data.bestCleanLineStreak >= 0 && data.bestCleanLineStreak <= 10 &&
+             data.bestAccuracyPercent is int && data.bestAccuracyPercent >= 0 && data.bestAccuracyPercent <= 100 &&
+             data.gamesCompleted is int && data.gamesCompleted >= 0 && data.gamesCompleted <= 100000 &&
+             hasRunConsistency &&
+             validOptionalVideoFields &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchRoom(data) {
+      let validWaitingGuest =
+        data.status == 'WAITING' &&
+        data.guestId == '' &&
+        data.guestName == '' &&
+        data.guestStageIndex == 0 &&
+        data.guestClearedCount == 0 &&
+        data.guestTotalDarts == 0 &&
+        data.guestCompletedLines == 0 &&
+        data.guestFinished == false &&
+        data.winnerId == '' &&
+        data.winnerName == '';
+
+      let validActiveOrFinishedGuest =
+        data.status in ['IN_PROGRESS', 'FINISHED'] &&
+        isValidId(data.guestId) &&
+        data.guestId != data.hostId &&
+        data.guestName.size() >= 1 && data.guestName.size() <= 40 &&
+        ((data.status == 'IN_PROGRESS' && data.winnerId == '' && data.winnerName == '') ||
+         (data.status == 'FINISHED' &&
+          (data.winnerId == data.hostId || data.winnerId == data.guestId) &&
+          data.winnerName.size() >= 1 && data.winnerName.size() <= 40));
+
+      return isValidRoomCode(data.roomCode) &&
+             data.status is string && data.status in ['WAITING', 'IN_PROGRESS', 'FINISHED'] &&
+             data.visibility is string && data.visibility == 'PUBLIC' &&
+             data.targetRing is string && data.targetRing in ['DOUBLES', 'TREBLES'] &&
+             data.bullRule is string && data.bullRule in ['ANY_BULL', 'INNER_BULL_ONLY'] &&
+             data.sweepDirection is string && data.sweepDirection in ['CLOCKWISE', 'COUNTER_CLOCKWISE'] &&
+             data.hostId is string && isValidId(data.hostId) &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40 &&
+             data.hostCharacterId is string && data.hostCharacterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.hostStageIndex is int && data.hostStageIndex >= 0 && data.hostStageIndex <= 9 &&
+             data.hostClearedCount is int && data.hostClearedCount >= 0 && data.hostClearedCount <= 3 &&
+             data.hostTotalDarts is int && data.hostTotalDarts >= 0 && data.hostTotalDarts <= 5000 &&
+             data.hostCompletedLines is int && data.hostCompletedLines >= 0 && data.hostCompletedLines <= 10 &&
+             data.hostFinished is bool &&
+             data.guestId is string && data.guestId.size() <= 128 &&
+             data.guestName is string && data.guestName.size() <= 40 &&
+             data.guestCharacterId is string && data.guestCharacterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.guestStageIndex is int && data.guestStageIndex >= 0 && data.guestStageIndex <= 9 &&
+             data.guestClearedCount is int && data.guestClearedCount >= 0 && data.guestClearedCount <= 3 &&
+             data.guestTotalDarts is int && data.guestTotalDarts >= 0 && data.guestTotalDarts <= 5000 &&
+             data.guestCompletedLines is int && data.guestCompletedLines >= 0 && data.guestCompletedLines <= 10 &&
+             data.guestFinished is bool &&
+             data.winnerId is string && data.winnerId.size() <= 128 &&
+             data.winnerName is string && data.winnerName.size() <= 40 &&
+             (validWaitingGuest || validActiveOrFinishedGuest) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /leaderboard_entries/{entryId} {
+      // Allow reading any existing GLOBAL leaderboard entry, or checking existence of the caller's own entry doc
+      allow get: if isSignedIn() && isValidId(entryId) && (
+        (resource == null && (entryId == request.auth.uid + '_DOUBLES' || entryId == request.auth.uid + '_TREBLES')) ||
+        (resource != null && (existing().visibility == 'GLOBAL' || existing().userId == request.auth.uid))
+      );
+
+      // List queries must explicitly filter by visibility == 'GLOBAL' and a valid targetRing
+      allow list: if isSignedIn() &&
+                     existing().visibility == 'GLOBAL' &&
+                     existing().targetRing in ['DOUBLES', 'TREBLES'];
+
+      // Create: strictly keyed by {uid}_{targetRing}, exact allowlisted keys, valid schema & timestamps
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'characterId', 'targetRing', 'visibility',
+                         'bestDarts', 'bestTimeSeconds', 'bestHitStreak', 'bestCleanLineStreak',
+                         'bestAccuracyPercent', 'gamesCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'characterId', 'targetRing', 'visibility',
+                         'bestDarts', 'bestTimeSeconds', 'bestHitStreak', 'bestCleanLineStreak',
+                         'bestAccuracyPercent', 'gamesCompleted',
+                         'youtubeUrl', 'venueType', 'venueName',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       entryId == request.auth.uid + '_' + incoming().targetRing;
+
+      // Update: owner-only, validation-first, immutable identity/mode/createdAt, strict affectedKeys allowlist
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().targetRing == existing().targetRing &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'characterId', 'bestDarts', 'bestTimeSeconds',
+                         'bestHitStreak', 'bestCleanLineStreak', 'bestAccuracyPercent',
+                         'gamesCompleted', 'youtubeUrl', 'venueType', 'venueName', 'updatedAt'
+                       ]);
+
+      // Delete: owner-only so a player can withdraw/reset their own competition entry
+      allow delete: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       existing().userId == request.auth.uid;
+    }
+
+    match /match_rooms/{roomId} {
+      // Allow any signed-in player to inspect a room by its 6-char room code (to join or observe)
+      allow get: if isSignedIn() && isValidRoomCode(roomId) && (
+        resource == null ||
+        existing().visibility == 'PUBLIC' ||
+        existing().hostId == request.auth.uid ||
+        existing().guestId == request.auth.uid
+      );
+
+      // Open lobby queries must filter by visibility == 'PUBLIC' and status == 'WAITING'
+      allow list: if isSignedIn() &&
+                     existing().visibility == 'PUBLIC' &&
+                     existing().status == 'WAITING';
+
+      // Create: caller must be host, room starts in WAITING state with exact 25 schema keys
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       incoming().keys().hasAll([
+                         'roomCode', 'status', 'visibility', 'targetRing', 'bullRule', 'sweepDirection',
+                         'hostId', 'hostName', 'hostCharacterId', 'hostStageIndex', 'hostClearedCount',
+                         'hostTotalDarts', 'hostCompletedLines', 'hostFinished',
+                         'guestId', 'guestName', 'guestCharacterId', 'guestStageIndex', 'guestClearedCount',
+                         'guestTotalDarts', 'guestCompletedLines', 'guestFinished',
+                         'winnerId', 'winnerName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomCode', 'status', 'visibility', 'targetRing', 'bullRule', 'sweepDirection',
+                         'hostId', 'hostName', 'hostCharacterId', 'hostStageIndex', 'hostClearedCount',
+                         'hostTotalDarts', 'hostCompletedLines', 'hostFinished',
+                         'guestId', 'guestName', 'guestCharacterId', 'guestStageIndex', 'guestClearedCount',
+                         'guestTotalDarts', 'guestCompletedLines', 'guestFinished',
+                         'winnerId', 'winnerName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMatchRoom(incoming()) &&
+                       incoming().roomCode == roomId &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       incoming().hostStageIndex == 0 &&
+                       incoming().hostClearedCount == 0 &&
+                       incoming().hostTotalDarts == 0 &&
+                       incoming().hostCompletedLines == 0 &&
+                       incoming().hostFinished == false;
+
+      // Update: validation-first, terminal state lock (no updates once FINISHED), action-partitioned
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidMatchRoom(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().targetRing == existing().targetRing &&
+                       incoming().bullRule == existing().bullRule &&
+                       incoming().sweepDirection == existing().sweepDirection &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Guest joins a WAITING room
+                         (existing().status == 'WAITING' &&
+                          incoming().status == 'IN_PROGRESS' &&
+                          existing().guestId == '' &&
+                          incoming().guestId == request.auth.uid &&
+                          incoming().hostId != request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'guestId', 'guestName', 'guestCharacterId', 'status', 'updatedAt'
+                          ])) ||
+                         // Action 2: Host updates their own throw progress (or claims victory on 10th line)
+                         (existing().status == 'IN_PROGRESS' &&
+                          request.auth.uid == existing().hostId &&
+                          incoming().guestId == existing().guestId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'hostStageIndex', 'hostClearedCount', 'hostTotalDarts',
+                            'hostCompletedLines', 'hostFinished', 'status',
+                            'winnerId', 'winnerName', 'updatedAt'
+                          ]) &&
+                          (incoming().status == 'IN_PROGRESS' ||
+                           (incoming().status == 'FINISHED' &&
+                            incoming().hostFinished == true &&
+                            incoming().hostCompletedLines == 10 &&
+                            incoming().winnerId == existing().hostId))) ||
+                         // Action 3: Guest updates their own throw progress (or claims victory on 10th line)
+                         (existing().status == 'IN_PROGRESS' &&
+                          request.auth.uid == existing().guestId &&
+                          incoming().guestId == existing().guestId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'guestStageIndex', 'guestClearedCount', 'guestTotalDarts',
+                            'guestCompletedLines', 'guestFinished', 'status',
+                            'winnerId', 'winnerName', 'updatedAt'
+                          ]) &&
+                          (incoming().status == 'IN_PROGRESS' ||
+                           (incoming().status == 'FINISHED' &&
+                            incoming().guestFinished == true &&
+                            incoming().guestCompletedLines == 10 &&
+                            incoming().winnerId == existing().guestId)))
+                       );
+
+      // Delete: host can close/delete their own room
+      allow delete: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       existing().hostId == request.auth.uid;
+    }
+
+    function isValidPubPassCode(code) {
+      return code is string && code.size() == 8 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isValidPubTeamPass(data) {
+      return isValidPubPassCode(data.passCode) &&
+             data.pubName is string && data.pubName.size() >= 1 && data.pubName.size() <= 60 &&
+             data.captainId is string && isValidId(data.captainId) &&
+             data.captainName is string && data.captainName.size() >= 1 && data.captainName.size() <= 40 &&
+             data.totalSeats is int && data.totalSeats == 10 &&
+             data.claimedSeatCount is int && data.claimedSeatCount >= 1 && data.claimedSeatCount <= 10 &&
+             data.claimedMemberIds is list &&
+             data.claimedMemberIds.size() == data.claimedSeatCount &&
+             data.claimedMemberIds.size() <= 10 &&
+             data.captainId in data.claimedMemberIds &&
+             data.claimedMemberNames is list &&
+             data.claimedMemberNames.size() == data.claimedSeatCount &&
+             data.claimedMemberNames.size() <= 10 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /pub_team_passes/{passCode} {
+      // Any signed-in player with the 8-character invite code can inspect the pass or check if a code is available
+      allow get: if isSignedIn() && isValidPubPassCode(passCode);
+
+      // List queries allowed only for passes where the caller is the captain or a claimed team member
+      allow list: if isSignedIn() && (
+        existing().captainId == request.auth.uid ||
+        request.auth.uid in existing().claimedMemberIds
+      );
+
+      // Create: caller registers the pub as captain and takes seat 1 of 10
+      allow create: if isSignedIn() &&
+                       isValidPubPassCode(passCode) &&
+                       incoming().keys().hasAll([
+                         'passCode', 'pubName', 'captainId', 'captainName',
+                         'totalSeats', 'claimedSeatCount', 'claimedMemberIds',
+                         'claimedMemberNames', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'passCode', 'pubName', 'captainId', 'captainName',
+                         'totalSeats', 'claimedSeatCount', 'claimedMemberIds',
+                         'claimedMemberNames', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPubTeamPass(incoming()) &&
+                       incoming().passCode == passCode &&
+                       incoming().captainId == request.auth.uid &&
+                       incoming().claimedSeatCount == 1 &&
+                       incoming().claimedMemberIds == [request.auth.uid];
+
+      // Update: a signed-in darts team member claims 1 open seat on the pub's 10-seat license
+      allow update: if isSignedIn() &&
+                       isValidPubPassCode(passCode) &&
+                       isValidPubTeamPass(incoming()) &&
+                       existing().claimedSeatCount < existing().totalSeats &&
+                       !(request.auth.uid in existing().claimedMemberIds) &&
+                       incoming().passCode == existing().passCode &&
+                       incoming().pubName == existing().pubName &&
+                       incoming().captainId == existing().captainId &&
+                       incoming().captainName == existing().captainName &&
+                       incoming().totalSeats == existing().totalSeats &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().claimedSeatCount == existing().claimedSeatCount + 1 &&
+                       incoming().claimedMemberIds.hasAll(existing().claimedMemberIds) &&
+                       request.auth.uid in incoming().claimedMemberIds &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'claimedSeatCount', 'claimedMemberIds', 'claimedMemberNames', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+  }
+}

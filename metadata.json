@@ -1,0 +1,6 @@
+{
+  "name": "Crossline Darts",
+  "description": "A 1-player darts game challenging you to clear opposite doubles and the bullseye in sequence around the dartboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
