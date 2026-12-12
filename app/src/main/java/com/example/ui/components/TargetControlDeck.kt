@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,7 +28,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SwipeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.BullRule
 import com.example.game.DartBed
@@ -54,20 +56,7 @@ import com.example.game.GameUiState
 import com.example.game.PlayMode
 import com.example.game.TargetSlot
 import com.example.game.ThrownDart
-import com.example.ui.theme.BrassGold
-import com.example.ui.theme.BrassGoldBright
-import com.example.ui.theme.BrassGoldDim
-import com.example.ui.theme.ChalkIvory
-import com.example.ui.theme.CrimsonMiss
-import com.example.ui.theme.CrimsonMissDeep
-import com.example.ui.theme.EmeraldHit
-import com.example.ui.theme.EmeraldHitDeep
-import com.example.ui.theme.OcheBorder
-import com.example.ui.theme.OcheElevated
-import com.example.ui.theme.OcheObsidian
-import com.example.ui.theme.OcheSurface
-import com.example.ui.theme.PewterDim
-import com.example.ui.theme.PewterMuted
+import com.example.ui.theme.AppPalette
 
 @Composable
 fun TargetControlDeck(
@@ -82,7 +71,8 @@ fun TargetControlDeck(
     onUndoTapped: () -> Unit,
     onPullDartsTapped: () -> Unit,
     onShowVictoryTapped: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    palette: AppPalette = state.settings.appPalette
 ) {
     val stage = state.activeStage
     val playMode = state.settings.playMode
@@ -96,326 +86,369 @@ fun TargetControlDeck(
         stringResource(R.string.target_bull_label)
     }
 
-    Column(
+    // Unified, framed Lower Oche Control Console matching the top action dock
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = palette.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.25.dp, palette.border.copy(alpha = 0.9f))
     ) {
-        // Compact 3-Dart Visit Strip
-        VisitStripRow(
-            visitNumber = state.visitNumber,
-            visitDarts = state.currentVisitDarts,
-            currentArrowInVisit = state.currentArrowInVisit,
-            requiredTargetLabel = requiredLabel,
-            remainingCount = state.remainingSlots.size,
-            isGameComplete = state.isGameComplete
-        )
-
-        // Compact 3 Connected Crossline Target Cards (e.g., D11 — BULL — D6)
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.76f)
-                    .height(1.5.dp)
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                BrassGold.copy(alpha = 0.2f),
-                                BrassGold.copy(alpha = 0.75f),
-                                BrassGold.copy(alpha = 0.2f)
-                            )
-                        )
-                    )
+            // 1. Clean 3-Dart Visit Tracker & Momentum Pill
+            VisitStripRow(
+                visitNumber = state.visitNumber,
+                visitDarts = state.currentVisitDarts,
+                remainingCount = state.remainingSlots.size,
+                isGameComplete = state.isGameComplete,
+                palette = palette
             )
 
-            val targetRing = state.settings.targetRing
-            Row(
+            // 2. Three Connected Crossline Target Cards (2-line crisp layout: Target + Status)
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.Center
             ) {
-                TargetTile(
-                    label = stage.firstTargetLabel(targetRing),
-                    isCleared = TargetSlot.FIRST_RING in state.clearedSlotsOnCurrentStage,
-                    isRequiredNow = requiredSlot == TargetSlot.FIRST_RING,
-                    isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.FIRST_RING,
-                    interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
-                        (requiredSlot == null || requiredSlot == TargetSlot.FIRST_RING),
-                    testTag = "target_first_ring",
-                    onClick = { onTargetTapped(TargetSlot.FIRST_RING) },
-                    modifier = Modifier.weight(1f)
-                )
-                TargetTile(
-                    label = bullLabel,
-                    isCleared = TargetSlot.BULL in state.clearedSlotsOnCurrentStage,
-                    isRequiredNow = requiredSlot == TargetSlot.BULL,
-                    isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.BULL,
-                    interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
-                        (requiredSlot == null || requiredSlot == TargetSlot.BULL),
-                    isCenterBull = true,
-                    testTag = "target_bull",
-                    onClick = { onTargetTapped(TargetSlot.BULL) },
-                    modifier = Modifier.weight(1f)
-                )
-                TargetTile(
-                    label = stage.secondTargetLabel(targetRing),
-                    isCleared = TargetSlot.SECOND_RING in state.clearedSlotsOnCurrentStage,
-                    isRequiredNow = requiredSlot == TargetSlot.SECOND_RING,
-                    isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.SECOND_RING,
-                    interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
-                        (requiredSlot == null || requiredSlot == TargetSlot.SECOND_RING),
-                    testTag = "target_second_ring",
-                    onClick = { onTargetTapped(TargetSlot.SECOND_RING) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Compact Action Bar (Scorer buttons OR Throw Arcade instruction + Undo/Pull Darts)
-        if (state.isGameComplete) {
-            Button(
-                onClick = onShowVictoryTapped,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .testTag("view_summary_button"),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldHit,
-                    contentColor = OcheObsidian
-                ),
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = stringResource(R.string.victory_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        } else if (playMode == PlayMode.SCORER) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Compact Undo Button
-                OutlinedButton(
-                    onClick = onUndoTapped,
-                    enabled = state.canUndo,
+                // Subtle glowing crossline connector behind the 3 target tiles
+                Box(
                     modifier = Modifier
-                        .heightIn(min = 38.dp)
-                        .testTag("undo_button"),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(
-                        1.dp,
-                        if (state.canUndo) OcheBorder else OcheBorder.copy(alpha = 0.4f)
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = ChalkIvory,
-                        disabledContentColor = PewterDim
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                        contentDescription = stringResource(R.string.cd_undo_button),
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.action_undo),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-
-                // Compact MISS Button
-                Button(
-                    onClick = onMissTapped,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 38.dp)
-                        .testTag("miss_button"),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CrimsonMissDeep,
-                        contentColor = CrimsonMiss
-                    ),
-                    border = BorderStroke(1.dp, CrimsonMiss.copy(alpha = 0.55f))
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (requiredLabel != null && nextLabelIfMissed != null) {
-                            stringResource(
-                                R.string.action_miss_target,
-                                requiredLabel,
-                                nextLabelIfMissed
+                        .fillMaxWidth(0.78f)
+                        .height(2.dp)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    palette.primaryAccent.copy(alpha = 0.15f),
+                                    palette.primaryBright.copy(alpha = 0.8f),
+                                    palette.primaryAccent.copy(alpha = 0.15f)
+                                )
                             )
-                        } else {
-                            stringResource(R.string.action_miss)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                // Compact Pull Darts button
-                if (state.currentVisitDarts.isNotEmpty()) {
-                    OutlinedButton(
-                        onClick = onPullDartsTapped,
-                        modifier = Modifier
-                            .heightIn(min = 38.dp)
-                            .testTag("pull_darts_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                        shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(1.dp, OcheBorder),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PewterMuted)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp)
                         )
-                    }
+                )
+
+                val targetRing = state.settings.targetRing
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TargetTile(
+                        label = stage.firstTargetLabel(targetRing),
+                        isCleared = TargetSlot.FIRST_RING in state.clearedSlotsOnCurrentStage,
+                        isRequiredNow = requiredSlot == TargetSlot.FIRST_RING,
+                        isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.FIRST_RING,
+                        interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
+                            (requiredSlot == null || requiredSlot == TargetSlot.FIRST_RING),
+                        palette = palette,
+                        testTag = "target_first_ring",
+                        onClick = { onTargetTapped(TargetSlot.FIRST_RING) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TargetTile(
+                        label = bullLabel,
+                        isCleared = TargetSlot.BULL in state.clearedSlotsOnCurrentStage,
+                        isRequiredNow = requiredSlot == TargetSlot.BULL,
+                        isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.BULL,
+                        interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
+                            (requiredSlot == null || requiredSlot == TargetSlot.BULL),
+                        isCenterBull = true,
+                        palette = palette,
+                        testTag = "target_bull",
+                        onClick = { onTargetTapped(TargetSlot.BULL) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TargetTile(
+                        label = stage.secondTargetLabel(targetRing),
+                        isCleared = TargetSlot.SECOND_RING in state.clearedSlotsOnCurrentStage,
+                        isRequiredNow = requiredSlot == TargetSlot.SECOND_RING,
+                        isWaitingTurn = requiredSlot != null && requiredSlot != TargetSlot.SECOND_RING,
+                        interactive = playMode == PlayMode.SCORER && !state.isGameComplete &&
+                            (requiredSlot == null || requiredSlot == TargetSlot.SECOND_RING),
+                        palette = palette,
+                        testTag = "target_second_ring",
+                        onClick = { onTargetTapped(TargetSlot.SECOND_RING) },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
-        } else {
-            // Compact Throw Arcade Guidance + RMB Steady Aim Lock + Undo
-            val steadyActive = isSteadyAim || isSteadyAimLocked
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onUndoTapped,
-                    enabled = state.canUndo,
+
+            // 3. Tactile Bottom Action Bar (44dp accessible controls)
+            if (state.isGameComplete) {
+                Button(
+                    onClick = onShowVictoryTapped,
                     modifier = Modifier
-                        .heightIn(min = 38.dp)
-                        .testTag("undo_button"),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(
-                        1.dp,
-                        if (state.canUndo) OcheBorder else OcheBorder.copy(alpha = 0.4f)
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .testTag("view_summary_button"),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (state.isTimeExpired) palette.missColor else palette.hitColor,
+                        contentColor = palette.bgBottom
                     ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = ChalkIvory,
-                        disabledContentColor = PewterDim
-                    )
+                    shape = RoundedCornerShape(11.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                        contentDescription = stringResource(R.string.cd_undo_button),
-                        modifier = Modifier.size(15.dp)
+                    Text(
+                        text = stringResource(
+                            if (state.isTimeExpired) R.string.victory_timed_out_title else R.string.victory_title
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 38.dp),
-                    shape = MaterialTheme.shapes.small,
-                    color = when {
-                        isAiming && steadyActive -> EmeraldHitDeep
-                        isAiming -> BrassGoldDim
-                        else -> OcheSurface
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        when {
-                            isAiming && steadyActive -> EmeraldHit
-                            isAiming -> BrassGold
-                            else -> OcheBorder
-                        }
-                    )
+            } else if (playMode == PlayMode.SCORER) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    // Undo Button
+                    OutlinedButton(
+                        onClick = onUndoTapped,
+                        enabled = state.canUndo,
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .testTag("undo_button"),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.canUndo) palette.border else palette.border.copy(alpha = 0.35f)
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = palette.surfaceElevated.copy(alpha = 0.5f),
+                            contentColor = palette.textPrimary,
+                            disabledContentColor = palette.textMuted.copy(alpha = 0.4f)
+                        )
                     ) {
                         Icon(
-                            imageVector = if (isAiming || steadyActive) Icons.Rounded.GpsFixed else Icons.Rounded.SwipeUp,
-                            contentDescription = null,
-                            tint = when {
-                                isAiming && steadyActive -> EmeraldHit
-                                isAiming -> BrassGoldBright
-                                steadyActive -> EmeraldHit
-                                else -> PewterMuted
-                            },
-                            modifier = Modifier.size(14.dp)
+                            imageVector = Icons.AutoMirrored.Rounded.Undo,
+                            contentDescription = stringResource(R.string.cd_undo_button),
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = when {
-                                isAiming && steadyActive -> stringResource(
-                                    R.string.throw_hint_steady_aiming,
-                                    steadinessPercent
+                            text = stringResource(R.string.action_undo),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Prominent MISS Button
+                    Button(
+                        onClick = onMissTapped,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .testTag("miss_button"),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.missDeep,
+                            contentColor = palette.missColor
+                        ),
+                        border = BorderStroke(1.2.dp, palette.missColor.copy(alpha = 0.65f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = if (requiredLabel != null && nextLabelIfMissed != null) {
+                                stringResource(
+                                    R.string.action_miss_target,
+                                    requiredLabel,
+                                    nextLabelIfMissed
                                 )
-                                isAiming -> stringResource(
-                                    R.string.throw_hint_aiming,
-                                    steadinessPercent
-                                )
-                                requiredLabel != null -> stringResource(
-                                    R.string.throw_hint_ready_ordered,
-                                    state.currentArrowInVisit,
-                                    requiredLabel
-                                )
-                                else -> stringResource(R.string.throw_hint_ready)
+                            } else {
+                                stringResource(R.string.action_miss)
                             },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = when {
-                                isAiming && steadyActive -> EmeraldHit
-                                isAiming -> BrassGoldBright
-                                else -> ChalkIvory
-                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    // Pull Darts / Next Visit Button
+                    if (state.currentVisitDarts.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = onPullDartsTapped,
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .testTag("pull_darts_button"),
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(11.dp),
+                            border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = palette.primaryDim.copy(alpha = 0.45f),
+                                contentColor = palette.primaryBright
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.action_next_visit),
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.action_next_visit),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Throw Arcade: Undo + Visual Aim Stability Meter + Touch-Friendly Steady Lock Toggle
+                val steadyActive = isSteadyAim || isSteadyAimLocked
+                val stabilityFraction by animateFloatAsState(
+                    targetValue = (steadinessPercent.coerceIn(0, 100) / 100f),
+                    animationSpec = tween(180),
+                    label = "stability_fill"
+                )
+                val gaugeAccent = when {
+                    steadyActive -> palette.hitColor
+                    isAiming -> palette.primaryBright
+                    else -> palette.primaryAccent
                 }
 
-                // Compact RMB Steady Aim toggle button
-                OutlinedButton(
-                    onClick = onToggleSteadyAimLock,
-                    modifier = Modifier
-                        .heightIn(min = 38.dp)
-                        .testTag("steady_aim_toggle_button"),
-                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp),
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(
-                        1.dp,
-                        if (steadyActive) EmeraldHit else OcheBorder
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (steadyActive) EmeraldHitDeep.copy(alpha = 0.85f) else Color.Transparent,
-                        contentColor = if (steadyActive) EmeraldHit else PewterMuted
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.GpsFixed,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (steadyActive) {
-                            stringResource(R.string.throw_steady_chip_on)
-                        } else {
-                            stringResource(R.string.throw_steady_chip_off)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    // Labeled Undo Button
+                    OutlinedButton(
+                        onClick = onUndoTapped,
+                        enabled = state.canUndo,
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .testTag("undo_button"),
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.canUndo) palette.border else palette.border.copy(alpha = 0.35f)
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = palette.surfaceElevated.copy(alpha = 0.5f),
+                            contentColor = palette.textPrimary,
+                            disabledContentColor = palette.textMuted.copy(alpha = 0.4f)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Undo,
+                            contentDescription = stringResource(R.string.cd_undo_button),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.action_undo),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Live Visual Aim Stability Meter
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        color = palette.bgBottom.copy(alpha = 0.65f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isAiming || steadyActive) gaugeAccent.copy(alpha = 0.85f) else palette.border.copy(alpha = 0.8f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when {
+                                        isAiming && steadyActive -> stringResource(R.string.throw_hint_steady_aiming, steadinessPercent)
+                                        isAiming -> stringResource(R.string.throw_hint_aiming, steadinessPercent)
+                                        else -> stringResource(R.string.throw_hint_ready_steadiness, steadinessPercent)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isAiming || steadyActive) gaugeAccent else palette.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            // Visual bar gauge
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(palette.surfaceElevated)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(stabilityFraction)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            brush = Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    gaugeAccent.copy(alpha = 0.7f),
+                                                    gaugeAccent
+                                                )
+                                            )
+                                        )
+                                )
+                            }
+                        }
+                    }
+
+                    // Touch-Friendly Steady Lock Toggle Button
+                    OutlinedButton(
+                        onClick = onToggleSteadyAimLock,
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .testTag("steady_aim_toggle_button"),
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (steadyActive) palette.hitColor else palette.border
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (steadyActive) palette.hitDeep.copy(alpha = 0.9f) else palette.surfaceElevated.copy(alpha = 0.5f),
+                            contentColor = if (steadyActive) palette.hitColor else palette.textPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GpsFixed,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (steadyActive) {
+                                stringResource(R.string.throw_steady_chip_on)
+                            } else {
+                                stringResource(R.string.throw_steady_chip_off)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -429,6 +462,7 @@ private fun TargetTile(
     isRequiredNow: Boolean,
     isWaitingTurn: Boolean,
     interactive: Boolean,
+    palette: AppPalette,
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -436,31 +470,31 @@ private fun TargetTile(
 ) {
     val containerColor by animateColorAsState(
         targetValue = when {
-            isCleared -> EmeraldHitDeep
-            isRequiredNow -> BrassGoldDim.copy(alpha = 0.92f)
-            isWaitingTurn -> OcheSurface.copy(alpha = 0.55f)
-            isCenterBull -> BrassGoldDim.copy(alpha = 0.85f)
-            else -> OcheSurface
+            isCleared -> palette.hitDeep.copy(alpha = 0.92f)
+            isRequiredNow -> palette.primaryDim.copy(alpha = 0.95f)
+            isWaitingTurn -> palette.bgBottom.copy(alpha = 0.55f)
+            isCenterBull -> palette.primaryDim.copy(alpha = 0.8f)
+            else -> palette.surfaceElevated.copy(alpha = 0.85f)
         },
         animationSpec = tween(220),
         label = "tile_bg"
     )
     val borderColor by animateColorAsState(
         targetValue = when {
-            isCleared -> EmeraldHit
-            isRequiredNow -> BrassGoldBright
-            isWaitingTurn -> OcheBorder
-            else -> BrassGold
+            isCleared -> palette.hitColor
+            isRequiredNow -> palette.primaryBright
+            isWaitingTurn -> palette.border.copy(alpha = 0.65f)
+            else -> palette.primaryAccent
         },
         animationSpec = tween(220),
         label = "tile_border"
     )
     val textColor by animateColorAsState(
         targetValue = when {
-            isCleared -> EmeraldHit
-            isRequiredNow -> BrassGoldBright
-            isWaitingTurn -> PewterMuted
-            else -> ChalkIvory
+            isCleared -> palette.hitColor
+            isRequiredNow -> palette.primaryBright
+            isWaitingTurn -> palette.textMuted
+            else -> palette.textPrimary
         },
         animationSpec = tween(220),
         label = "tile_text"
@@ -470,8 +504,8 @@ private fun TargetTile(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(MaterialTheme.shapes.small)
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(12.dp))
             .then(
                 if (canTap) {
                     Modifier.clickable(onClick = onClick)
@@ -480,68 +514,72 @@ private fun TargetTile(
                 }
             )
             .testTag(testTag),
-        shape = MaterialTheme.shapes.small,
+        shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = BorderStroke(
             width = when {
-                isRequiredNow -> 1.75.dp
-                isCleared -> 1.25.dp
+                isRequiredNow -> 1.8.dp
+                isCleared -> 1.35.dp
                 else -> 1.dp
             },
-            color = borderColor.copy(alpha = if (isWaitingTurn) 0.55f else 0.95f)
+            color = borderColor
         ),
         tonalElevation = if (isCleared || isWaitingTurn) 0.dp else 2.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                fontWeight = FontWeight.ExtraBold,
                 color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = when {
-                    isCleared -> Icons.Rounded.CheckCircle
-                    isRequiredNow -> Icons.Rounded.GpsFixed
-                    else -> Icons.Rounded.RadioButtonUnchecked
-                },
-                contentDescription = null,
-                tint = when {
-                    isCleared -> EmeraldHit
-                    isRequiredNow -> BrassGoldBright
-                    isWaitingTurn -> PewterMuted
-                    else -> BrassGoldBright
-                },
-                modifier = Modifier.size(12.dp)
-            )
-            Spacer(modifier = Modifier.width(3.dp))
-            Text(
-                text = stringResource(
-                    when {
-                        isCleared -> R.string.target_status_hit
-                        isRequiredNow -> R.string.target_status_aim_now
-                        isWaitingTurn -> R.string.target_status_wait_turn
-                        else -> R.string.target_status_needed
-                    }
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = when {
-                    isCleared -> EmeraldHit
-                    isRequiredNow -> BrassGoldBright
-                    isWaitingTurn -> PewterMuted
-                    else -> BrassGoldBright
-                },
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = when {
+                        isCleared -> Icons.Rounded.CheckCircle
+                        isRequiredNow -> Icons.Rounded.GpsFixed
+                        else -> Icons.Rounded.RadioButtonUnchecked
+                    },
+                    contentDescription = null,
+                    tint = when {
+                        isCleared -> palette.hitColor
+                        isRequiredNow -> palette.primaryBright
+                        isWaitingTurn -> palette.textMuted
+                        else -> palette.primaryBright
+                    },
+                    modifier = Modifier.size(11.dp)
+                )
+                Text(
+                    text = stringResource(
+                        when {
+                            isCleared -> R.string.target_status_hit
+                            isRequiredNow -> R.string.target_status_aim_now
+                            isWaitingTurn -> R.string.target_status_wait_turn
+                            else -> R.string.target_status_needed
+                        }
+                    ),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        isCleared -> palette.hitColor
+                        isRequiredNow -> palette.primaryBright
+                        isWaitingTurn -> palette.textMuted
+                        else -> palette.primaryBright
+                    },
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -550,15 +588,12 @@ private fun TargetTile(
 private fun VisitStripRow(
     visitNumber: Int,
     visitDarts: List<ThrownDart>,
-    currentArrowInVisit: Int,
-    requiredTargetLabel: String?,
     remainingCount: Int,
-    isGameComplete: Boolean
+    isGameComplete: Boolean,
+    palette: AppPalette
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -569,92 +604,98 @@ private fun VisitStripRow(
             Text(
                 text = stringResource(R.string.visit_label, visitNumber),
                 style = MaterialTheme.typography.labelSmall,
-                color = PewterMuted
+                fontWeight = FontWeight.Bold,
+                color = palette.textMuted
             )
             for (slotIndex in 0 until 3) {
                 val dart = visitDarts.getOrNull(slotIndex)
-                DartVisitPill(dart = dart)
+                DartVisitPill(dart = dart, palette = palette)
             }
         }
 
-        if (!isGameComplete && requiredTargetLabel != null) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = BrassGoldDim.copy(alpha = 0.8f),
-                border = BorderStroke(1.dp, BrassGold)
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.visit_target_arrow_badge,
-                        currentArrowInVisit,
-                        requiredTargetLabel
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BrassGoldBright,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                )
-            }
-        } else {
+        val visitHits = visitDarts.count { it.matchedSlot != null }
+        val visitStatusText = when {
+            isGameComplete -> stringResource(R.string.all_targets_cleared)
+            visitDarts.isEmpty() -> stringResource(R.string.visit_status_three_in_hand)
+            visitHits == 3 -> stringResource(R.string.visit_status_clean_line)
+            visitHits == 1 -> stringResource(R.string.visit_status_hits_one)
+            visitHits > 1 -> stringResource(R.string.visit_status_hits_multi, visitHits)
+            remainingCount == 1 -> stringResource(R.string.visit_status_one_to_rotate)
+            else -> stringResource(R.string.targets_remaining_count, remainingCount)
+        }
+        val statusColor = when {
+            isGameComplete || visitHits == 3 -> palette.hitColor
+            visitHits > 0 -> palette.primaryBright
+            else -> palette.textMuted
+        }
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = palette.bgBottom.copy(alpha = 0.65f),
+            border = BorderStroke(0.75.dp, statusColor.copy(alpha = 0.55f))
+        ) {
             Text(
-                text = if (isGameComplete) {
-                    stringResource(R.string.all_targets_cleared)
-                } else {
-                    stringResource(R.string.targets_remaining_count, remainingCount)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isGameComplete) EmeraldHit else BrassGoldBright
+                text = visitStatusText,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                color = statusColor,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
             )
         }
     }
 }
 
 @Composable
-private fun DartVisitPill(dart: ThrownDart?) {
+private fun DartVisitPill(dart: ThrownDart?, palette: AppPalette) {
     val bgColor: Color
     val fgColor: Color
     val borderColor: Color
     val text: String
 
     if (dart == null) {
-        bgColor = OcheSurface
-        fgColor = PewterDim
-        borderColor = OcheBorder.copy(alpha = 0.6f)
+        bgColor = palette.bgBottom.copy(alpha = 0.65f)
+        fgColor = palette.textMuted.copy(alpha = 0.65f)
+        borderColor = palette.border.copy(alpha = 0.6f)
         text = "•"
     } else if (dart.bed is DartBed.Dropped) {
-        bgColor = CrimsonMissDeep
-        fgColor = CrimsonMiss
-        borderColor = CrimsonMiss.copy(alpha = 0.85f)
+        bgColor = palette.missDeep
+        fgColor = palette.missColor
+        borderColor = palette.missColor.copy(alpha = 0.85f)
+        text = dart.bed.shortLabel
+    } else if (dart.bed is DartBed.RobinHood) {
+        bgColor = palette.primaryDim
+        fgColor = palette.primaryBright
+        borderColor = palette.primaryBright
         text = dart.bed.shortLabel
     } else if (dart.matchedSlot != null) {
-        bgColor = EmeraldHitDeep
-        fgColor = EmeraldHit
-        borderColor = EmeraldHit.copy(alpha = 0.7f)
+        bgColor = palette.hitDeep
+        fgColor = palette.hitColor
+        borderColor = palette.hitColor.copy(alpha = 0.75f)
         text = dart.bed.shortLabel
     } else if (dart.wasAlreadyCleared) {
-        bgColor = BrassGoldDim
-        fgColor = BrassGoldBright
-        borderColor = BrassGold.copy(alpha = 0.6f)
+        bgColor = palette.primaryDim
+        fgColor = palette.primaryBright
+        borderColor = palette.primaryAccent.copy(alpha = 0.65f)
         text = dart.bed.shortLabel
     } else {
-        bgColor = OcheElevated
-        fgColor = PewterMuted
-        borderColor = OcheBorder
+        bgColor = palette.surfaceElevated
+        fgColor = palette.textMuted
+        borderColor = palette.border
         text = dart.bed.shortLabel
     }
 
     Box(
         modifier = Modifier
-            .height(19.dp)
-            .clip(RoundedCornerShape(5.dp))
+            .height(22.dp)
+            .clip(RoundedCornerShape(6.dp))
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(5.dp))
-            .padding(horizontal = 6.dp),
+            .border(1.dp, borderColor, RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
             color = fgColor
         )
     }

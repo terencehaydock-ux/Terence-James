@@ -40,7 +40,10 @@ class SoundManager(context: Context) {
         MILESTONE_ACHIEVED("sfx_milestone_achieved.wav"),
         GAME_WON("sfx_game_won.wav"),
         COSMETIC_UNLOCK("sfx_cosmetic_unlock.wav"),
-        COSMETIC_EQUIP("sfx_cosmetic_equip.wav")
+        COSMETIC_EQUIP("sfx_cosmetic_equip.wav"),
+        TIME_WARNING("sfx_time_warning.wav"),
+        TIME_EXPIRED("sfx_time_expired.wav"),
+        ROBIN_HOOD("sfx_robin_hood.wav")
     }
 
     private val appContext = context.applicationContext
@@ -137,6 +140,21 @@ class SoundManager(context: Context) {
         play(SoundEffect.COSMETIC_EQUIP, volume = 0.72f, rate = 1.0f)
     }
 
+    /** Urgent clock warning tick for the final seconds of Timed Mode. */
+    fun playTimeWarning() {
+        play(SoundEffect.TIME_WARNING, volume = 0.85f, rate = 1.0f)
+    }
+
+    /** Buzzer / timeout sound when the clock expires in Timed Mode. */
+    fun playTimeExpired() {
+        play(SoundEffect.TIME_EXPIRED, volume = 1.0f, rate = 1.0f)
+    }
+
+    /** Crisp shaft-split crack followed by a playful legendary Robin Hood flourish. */
+    fun playRobinHood() {
+        play(SoundEffect.ROBIN_HOOD, volume = 1.0f, rate = 1.0f)
+    }
+
     fun release() {
         if (isReleased.compareAndSet(false, true)) {
             scope.cancel()
@@ -218,6 +236,9 @@ class SoundManager(context: Context) {
             SoundEffect.GAME_WON -> synthesizeGameWon()
             SoundEffect.COSMETIC_UNLOCK -> synthesizeCosmeticUnlock()
             SoundEffect.COSMETIC_EQUIP -> synthesizeCosmeticEquip()
+            SoundEffect.TIME_WARNING -> synthesizeTimeWarning()
+            SoundEffect.TIME_EXPIRED -> synthesizeTimeExpired()
+            SoundEffect.ROBIN_HOOD -> synthesizeRobinHood()
         }
 
         /**
@@ -501,6 +522,67 @@ class SoundManager(context: Context) {
             return ShortArray(samples.size) { idx ->
                 (samples[idx] * scale).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
+        }
+
+        private fun synthesizeTimeWarning(): ShortArray {
+            val durationSec = 0.08
+            val totalSamples = (SAMPLE_RATE * durationSec).toInt()
+            val out = DoubleArray(totalSamples)
+            for (i in 0 until totalSamples) {
+                val t = i.toDouble() / SAMPLE_RATE
+                val env = (1.0 - t / durationSec).coerceIn(0.0, 1.0)
+                val wave = kotlin.math.sin(2.0 * Math.PI * 920.0 * t) * 0.7 + kotlin.math.sin(2.0 * Math.PI * 1840.0 * t) * 0.3
+                out[i] = wave * env * 0.85
+            }
+            return normalizeToPcm16(out, 0.85)
+        }
+
+        private fun synthesizeTimeExpired(): ShortArray {
+            val durationSec = 0.45
+            val totalSamples = (SAMPLE_RATE * durationSec).toInt()
+            val out = DoubleArray(totalSamples)
+            for (i in 0 until totalSamples) {
+                val t = i.toDouble() / SAMPLE_RATE
+                val env = (1.0 - t / durationSec).coerceIn(0.0, 1.0)
+                // Low arena buzzer tone (150 Hz + 225 Hz harmonics with slight saturation)
+                val fundamental = kotlin.math.sin(2.0 * Math.PI * 150.0 * t)
+                val harmonic = kotlin.math.sin(2.0 * Math.PI * 225.0 * t) * 0.6
+                val buzz = kotlin.math.sin(2.0 * Math.PI * 450.0 * t) * 0.3
+                val raw = (fundamental + harmonic + buzz).coerceIn(-1.0, 1.0)
+                out[i] = raw * env * 0.90
+            }
+            return normalizeToPcm16(out, 0.88)
+        }
+
+        /**
+         * Unmistakable Robin Hood shot:
+         * 1. Crisp nylon-flight snap & metallic shaft-split crack (0..85ms)
+         * 2. Dramatic surprised pub-arena chime flourish (G5 -> E5 -> B5 -> D6 shimmer)
+         */
+        private fun synthesizeRobinHood(): ShortArray {
+            val totalSamples = (SAMPLE_RATE * 0.72).toInt()
+            val out = DoubleArray(totalSamples)
+            val rng = Random(77_119)
+
+            // 1. Sharp shaft-split crack + metallic ring (0..110ms)
+            for (i in 0 until (SAMPLE_RATE * 0.12).toInt().coerceAtMost(totalSamples)) {
+                val t = i.toDouble() / SAMPLE_RATE
+                val crackEnv = attackDecay(t, attack = 0.0005, decay = 0.012)
+                val white = rng.nextDouble() * 2.0 - 1.0
+                val shaftPing = (
+                    sin(2.0 * PI * 1480.0 * t) * 0.45 +
+                    sin(2.0 * PI * 2960.0 * t) * 0.35 +
+                    sin(2.0 * PI * 4280.0 * t) * 0.20
+                ) * attackDecay(t, attack = 0.0008, decay = 0.032)
+                out[i] += white * crackEnv * 0.72 + shaftPing * 0.62
+            }
+
+            // 2. Legendary playful horn/bell sting (surprised "whoa!" flourish)
+            addBellNote(out, startSec = 0.08, durationSec = 0.22, freqHz = 783.99, amp = 0.36)   // G5
+            addBellNote(out, startSec = 0.16, durationSec = 0.22, freqHz = 659.25, amp = 0.34)   // E5
+            addSparkleNote(out, startSec = 0.24, durationSec = 0.36, freqHz = 987.77, amp = 0.44) // B5
+            addSparkleNote(out, startSec = 0.33, durationSec = 0.38, freqHz = 1174.66, amp = 0.48) // D6
+            return normalizeToPcm16(out, peakGain = 0.94)
         }
 
         /** Encodes mono 16-bit PCM audio samples into a standard RIFF/WAVE byte array. */

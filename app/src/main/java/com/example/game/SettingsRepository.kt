@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.ui.theme.AppPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,12 +25,15 @@ class SettingsRepository(private val context: Context) {
         val BULL_RULE = stringPreferencesKey("bull_rule")
         val SWEEP_DIRECTION = stringPreferencesKey("sweep_direction")
         val THROW_ORDER_RULE = stringPreferencesKey("throw_order_rule")
+        val IS_TIMED_MODE = booleanPreferencesKey("is_timed_mode")
+        val TIME_LIMIT_SECONDS = longPreferencesKey("time_limit_seconds")
         val SOUND_EFFECTS_ENABLED = booleanPreferencesKey("sound_effects_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val DROP_RATE_PER_100 = intPreferencesKey("drop_rate_per_100")
         val SELECTED_CHARACTER = stringPreferencesKey("selected_character")
         val BOARD_THEME = stringPreferencesKey("board_theme")
         val DART_STYLE = stringPreferencesKey("dart_style")
+        val UI_PALETTE = stringPreferencesKey("ui_palette")
         val PUB_TEAM_PASS_CODE = stringPreferencesKey("pub_team_pass_code")
         val PUB_TEAM_NAME = stringPreferencesKey("pub_team_name")
     }
@@ -47,6 +52,8 @@ class SettingsRepository(private val context: Context) {
             throwOrderRule = prefs[Keys.THROW_ORDER_RULE]?.let {
                 runCatching { ThrowOrderRule.valueOf(it) }.getOrNull()
             } ?: ThrowOrderRule.ONE_ARROW_PER_TARGET,
+            isTimedMode = prefs[Keys.IS_TIMED_MODE] ?: false,
+            timeLimitSeconds = prefs[Keys.TIME_LIMIT_SECONDS] ?: 120L,
             soundEffectsEnabled = prefs[Keys.SOUND_EFFECTS_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             dropRatePer100 = (prefs[Keys.DROP_RATE_PER_100] ?: 2).coerceIn(0, 15),
@@ -59,9 +66,16 @@ class SettingsRepository(private val context: Context) {
             dartStyle = prefs[Keys.DART_STYLE]?.let {
                 runCatching { DartStyle.valueOf(it) }.getOrNull()
             } ?: DartStyle.CHARACTER_SIGNATURE,
+            appPalette = prefs[Keys.UI_PALETTE]?.let {
+                runCatching { AppPalette.valueOf(it) }.getOrNull()
+            } ?: AppPalette.CLASSIC_BRASS,
             pubTeamPassCode = prefs[Keys.PUB_TEAM_PASS_CODE] ?: "",
             pubTeamName = prefs[Keys.PUB_TEAM_NAME] ?: ""
         )
+    }
+
+    suspend fun updateAppPalette(palette: AppPalette) {
+        context.settingsDataStore.edit { it[Keys.UI_PALETTE] = palette.name }
     }
 
     suspend fun updatePlayMode(mode: PlayMode) {
@@ -82,6 +96,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun updateThrowOrderRule(rule: ThrowOrderRule) {
         context.settingsDataStore.edit { it[Keys.THROW_ORDER_RULE] = rule.name }
+    }
+
+    suspend fun updateTimedMode(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.IS_TIMED_MODE] = enabled }
+    }
+
+    suspend fun updateTimeLimitSeconds(seconds: Long) {
+        context.settingsDataStore.edit { it[Keys.TIME_LIMIT_SECONDS] = seconds.coerceAtLeast(10L) }
     }
 
     suspend fun updateSoundEffectsEnabled(enabled: Boolean) {

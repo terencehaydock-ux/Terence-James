@@ -335,63 +335,76 @@ fun DrawScope.drawCharacterThrowingArm(
 }
 
 /**
- * Draws a 3D perspective dart flying along a smooth parabolic trajectory from the character's
- * hand to the target board impact point, complete with dynamic shadow and aerodynamic trail.
+ * Draws a 3D perspective dart flying along a smooth physics projectile trajectory from the character's
+ * hand to the target board segment, complete with dynamic gravity arc, aerodynamic flight flutter,
+ * perspective depth scaling, converging shadow, and aerodynamic speed trail.
  */
 fun DrawScope.drawFlyingDartTrajectory(
     startPos: Offset,
     targetPos: Offset,
-    progress: Float, // 0f..1f
+    progress: Float, // 0f..1f (physics spring progression)
     boardRadius: Float,
     character: ThrowCharacter,
-    dartStyle: DartStyle
+    dartStyle: DartStyle,
+    wobbleAngleDegrees: Float = 0f,
+    impactRecoil: Float = 0f
 ) {
     val t = progress.coerceIn(0f, 1f)
-    // Parabolic arc peaking cleanly above the direct line of flight
-    val arcHeight = boardRadius * 0.24f
+    // Physical projectile arc height peaking cleanly above direct sightline:
+    // lofting vertically against gravity and descending towards target
+    val arcHeight = boardRadius * 0.22f
     val curX = startPos.x + (targetPos.x - startPos.x) * t
-    val curY = startPos.y + (targetPos.y - startPos.y) * t - 4f * arcHeight * t * (1f - t)
+    val gravityDrop = 4f * arcHeight * t * (1f - t)
+    val curY = startPos.y + (targetPos.y - startPos.y) * t - gravityDrop
     val currentPos = Offset(curX, curY)
 
-    // Compute instantaneous flight tangent for natural dart pitch
-    val prevT = (t - 0.04f).coerceAtLeast(0f)
+    // Compute instantaneous flight tangent for natural dart pitch + aerodynamic flutter
+    val prevT = (t - 0.035f).coerceAtLeast(0f)
     val prevX = startPos.x + (targetPos.x - startPos.x) * prevT
-    val prevY = startPos.y + (targetPos.y - startPos.y) * prevT - 4f * arcHeight * prevT * (1f - prevT)
-    val angleDeg = Math.toDegrees(atan2((curY - prevY).toDouble(), (curX - prevX).toDouble())).toFloat()
+    val prevGravity = 4f * arcHeight * prevT * (1f - prevT)
+    val prevY = startPos.y + (targetPos.y - startPos.y) * prevT - prevGravity
+    val basePitchDeg = Math.toDegrees(atan2((curY - prevY).toDouble(), (curX - prevX).toDouble())).toFloat()
+    val totalAngleDeg = basePitchDeg + wobbleAngleDegrees * (1f - t)
 
-    // 1. Sleek aerodynamic flight streak behind the dart
+    // 1. Sleek aerodynamic flight streak behind the dart (proportional to velocity)
     val trailColor = dartStyle.resolveTrail(character)
-    val trailStartT = (t - 0.28f).coerceAtLeast(0f)
+    val trailStartT = (t - 0.26f).coerceAtLeast(0f)
     val trailX = startPos.x + (targetPos.x - startPos.x) * trailStartT
     val trailY = startPos.y + (targetPos.y - startPos.y) * trailStartT - 4f * arcHeight * trailStartT * (1f - trailStartT)
     drawLine(
         brush = Brush.linearGradient(
             colors = listOf(
                 trailColor.copy(alpha = 0f),
-                trailColor.copy(alpha = 0.62f * (1f - t * 0.35f))
+                trailColor.copy(alpha = 0.65f * (1f - t * 0.35f))
             ),
             start = Offset(trailX, trailY),
             end = currentPos
         ),
         start = Offset(trailX, trailY),
         end = currentPos,
-        strokeWidth = boardRadius * (0.042f * (1.2f - 0.5f * t)),
+        strokeWidth = boardRadius * (0.044f * (1.2f - 0.5f * t)),
         cap = StrokeCap.Round
     )
 
-    // 2. Converging shadow on the dartboard surface
-    val shadowOffset = Offset(boardRadius * 0.08f * (1f - t), boardRadius * 0.14f * (1f - t))
+    // 2. Converging 3D cast shadow on the dartboard surface (perspective height convergence)
+    // At release (t=0), shadow is large and displaced far from the dart; at board (t=1), shadow locks under tip!
+    val shadowOffset = Offset(
+        boardRadius * (0.09f * (1f - t)),
+        boardRadius * (0.16f * (1f - t)) + gravityDrop * 0.45f
+    )
+    val shadowRadius = boardRadius * (0.052f - 0.026f * t)
+    val shadowAlpha = (0.14f + 0.40f * t).coerceIn(0f, 0.55f)
     drawCircle(
-        color = Color.Black.copy(alpha = 0.18f + 0.32f * t),
-        radius = boardRadius * (0.048f - 0.022f * t),
+        color = Color.Black.copy(alpha = shadowAlpha),
+        radius = shadowRadius,
         center = currentPos + shadowOffset
     )
 
-    // 3. Perspective-scaled 3D dart body (large near hand -> crisp board scale at landing)
-    val scale = 1.55f - 0.72f * t
+    // 3. Perspective-scaled 3D dart body (large in foreground near hand -> crisp board scale at landing)
+    val scale = (1.68f - 0.82f * t + impactRecoil * 0.08f).coerceAtLeast(0.7f)
     drawPerspectiveDartBody(
         position = currentPos,
-        angleDegrees = angleDeg,
+        angleDegrees = totalAngleDeg,
         scale = scale,
         boardRadius = boardRadius,
         character = character,
@@ -405,7 +418,7 @@ fun DrawScope.drawFlyingDartTrajectory(
  */
 fun DrawScope.drawDroppedDartFall(
     impactPos: Offset,
-    fallProgress: Float, // 0f..1f
+    fallProgress: Float, // 0f..1f (physics spring fall)
     boardRadius: Float,
     character: ThrowCharacter,
     dartStyle: DartStyle
@@ -422,14 +435,15 @@ fun DrawScope.drawDroppedDartFall(
         )
     }
 
-    val fallX = impactPos.x + boardRadius * (0.16f * t)
-    val fallY = impactPos.y + boardRadius * (-0.09f * t + 1.45f * t * t)
+    // Physical bounce off the wire: initial rebound upwards & right, then gravity parabola drop
+    val fallX = impactPos.x + boardRadius * (0.18f * t)
+    val fallY = impactPos.y + boardRadius * (-0.12f * t + 1.55f * t * t)
     val tumblePos = Offset(fallX, fallY)
     val fadeAlpha = (1f - t * 0.85f).coerceIn(0f, 1f)
 
     drawPerspectiveDartBody(
         position = tumblePos,
-        angleDegrees = -50f + t * 340f,
+        angleDegrees = -50f + t * 380f,
         scale = 0.90f + 0.15f * t,
         boardRadius = boardRadius,
         character = character,

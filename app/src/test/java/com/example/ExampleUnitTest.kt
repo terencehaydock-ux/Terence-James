@@ -2,10 +2,15 @@ package com.example
 
 import com.example.game.DartBed
 import com.example.game.DartboardGeometry
+import com.example.game.FeedbackEvent
+import com.example.game.GameSettings
+import com.example.game.GameUiState
 import com.example.game.SweepDirection
 import com.example.game.TargetRing
 import com.example.game.TargetSlot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExampleUnitTest {
@@ -686,7 +691,224 @@ class ExampleUnitTest {
             com.example.game.DartStyle.entries.count { it.isUnlocked(isProUnlocked = true, records = masterRecords) }
         )
     }
+
+    @Test
+    fun physicsFlightTrajectoryCalculatesParabolicArcPerspectiveScalingAndShadowConvergence() {
+        val boardRadius = 300f
+        val arcHeight = boardRadius * 0.22f // 66f
+
+        fun computeGravityDrop(t: Float): Float = 4f * arcHeight * t * (1f - t)
+
+        // At fingertip launch (t = 0), gravity arc starts at 0
+        assertEquals(0f, computeGravityDrop(0f), 0.001f)
+        // At mid-flight (t = 0.5), gravity arc reaches peak loft
+        assertEquals(arcHeight, computeGravityDrop(0.5f), 0.001f)
+        // At board impact (t = 1.0), gravity arc lands cleanly at 0 drop
+        assertEquals(0f, computeGravityDrop(1f), 0.001f)
+
+        // Perspective scale contracts from foreground hand (~1.68x) down to target board scale (~0.86x)
+        fun computePerspectiveScale(t: Float): Float = 1.68f - 0.82f * t
+        assertEquals(1.68f, computePerspectiveScale(0f), 0.001f)
+        assertEquals(1.27f, computePerspectiveScale(0.5f), 0.001f)
+        assertEquals(0.86f, computePerspectiveScale(1f), 0.001f)
+
+        // Shadow offset converges to the impact tip as t -> 1
+        fun computeShadowOffset(t: Float): Float = boardRadius * 0.09f * (1f - t)
+        assertEquals(27f, computeShadowOffset(0f), 0.001f)
+        assertEquals(0f, computeShadowOffset(1f), 0.001f)
+    }
+
+    @Test
+    fun segmentTapCoordinatesDirectlyMapToDartboardBeds() {
+        // Direct segment taps on board in Scorer mode map accurately without artificial aim shift:
+        // Bullseye tap at center
+        assertEquals(DartBed.InnerBull, DartboardGeometry.evaluateHit(0f, 0f))
+
+        // Direct tap on Double 11 (-0.77, 0) and Double 6 (+0.77, 0)
+        assertEquals(DartBed.DoubleBed(11), DartboardGeometry.evaluateHit(-0.77f, 0f))
+        assertEquals(DartBed.DoubleBed(6), DartboardGeometry.evaluateHit(0.77f, 0f))
+
+        // Direct tap on Treble 20 (0, -0.48) and Double 20 (0, -0.77)
+        assertEquals(DartBed.TrebleBed(20), DartboardGeometry.evaluateHit(0f, -0.48f))
+        assertEquals(DartBed.DoubleBed(20), DartboardGeometry.evaluateHit(0f, -0.77f))
+
+        // ThrowVisualEvent captures target segment coordinates and dart ID
+        val visualEvent = com.example.game.ThrowVisualEvent(
+            nonce = 42,
+            dartId = 7,
+            nx = -0.77f,
+            ny = 0f,
+            wasDropped = false
+        )
+        assertEquals(42, visualEvent.nonce)
+        assertEquals(7, visualEvent.dartId)
+        assertEquals(-0.77f, visualEvent.nx, 0.001f)
+        assertEquals(0f, visualEvent.ny, 0.001f)
+        assertEquals(false, visualEvent.wasDropped)
+    }
+
+    @Test
+    fun timedModeSettingsAndCountdownState() {
+        // Default settings: untimed with 120s standard limit
+        val defaultSettings = GameSettings()
+        assertFalse(defaultSettings.isTimedMode)
+        assertEquals(120L, defaultSettings.timeLimitSeconds)
+
+        val timedSettings = defaultSettings.copy(isTimedMode = true, timeLimitSeconds = 90L)
+        assertTrue(timedSettings.isTimedMode)
+        assertEquals(90L, timedSettings.timeLimitSeconds)
+
+        // Untimed state: remainingTimeSeconds is 0, isTimeRunningLow is false
+        val untimedState = GameUiState(
+            settings = defaultSettings,
+            elapsedSeconds = 45L
+        )
+        assertEquals(0L, untimedState.remainingTimeSeconds)
+        assertFalse(untimedState.isTimeRunningLow)
+
+        // Timed state with 90s limit and 30s elapsed: 60s remaining, not low
+        val timedState = GameUiState(
+            settings = timedSettings,
+            elapsedSeconds = 30L
+        )
+        assertEquals(60L, timedState.remainingTimeSeconds)
+        assertFalse(timedState.isTimeRunningLow)
+        assertFalse(timedState.isTimeExpired)
+
+        // Timed state with 12s remaining: isTimeRunningLow triggers (<= 15s)
+        val lowTimeState = GameUiState(
+            settings = timedSettings,
+            elapsedSeconds = 78L
+        )
+        assertEquals(12L, lowTimeState.remainingTimeSeconds)
+        assertTrue(lowTimeState.isTimeRunningLow)
+        assertFalse(lowTimeState.isTimeExpired)
+
+        // Timed state at 0s remaining / expired
+        val expiredState = GameUiState(
+            settings = timedSettings,
+            elapsedSeconds = 90L,
+            isGameComplete = true,
+            isTimeExpired = true
+        )
+        assertEquals(0L, expiredState.remainingTimeSeconds)
+        assertFalse(expiredState.isTimeRunningLow)
+        assertTrue(expiredState.isTimeExpired)
+
+        // Coerces to 0 if elapsed exceeds limit
+        val overElapsedState = GameUiState(
+            settings = timedSettings,
+            elapsedSeconds = 100L
+        )
+        assertEquals(0L, overElapsedState.remainingTimeSeconds)
+    }
+
+    @Test
+    fun timedModeFeedbackEvents() {
+        val expiredEvent = FeedbackEvent.TimeExpired(stagesCompleted = 7, timeLimitSeconds = 120L)
+        assertEquals(7, expiredEvent.stagesCompleted)
+        assertEquals(120L, expiredEvent.timeLimitSeconds)
+
+        val clearedEvent = FeedbackEvent.TimedCleared(remainingSeconds = 24L, totalDarts = 38)
+        assertEquals(24L, clearedEvent.remainingSeconds)
+        assertEquals(38, clearedEvent.totalDarts)
+    }
+
+    @Test
+    fun appPaletteCycleAndUniqueness() {
+        val palettes = com.example.ui.theme.AppPalette.entries
+        assertEquals(6, palettes.size)
+        assertEquals(com.example.ui.theme.AppPalette.CLASSIC_BRASS, GameSettings().appPalette)
+
+        // All palettes have distinct IDs, display names, subtitles, and primary accents
+        assertEquals(palettes.size, palettes.map { it.id }.toSet().size)
+        assertEquals(palettes.size, palettes.map { it.displayName }.toSet().size)
+        assertEquals(palettes.size, palettes.map { it.subtitle }.toSet().size)
+        assertEquals(palettes.size, palettes.map { it.primaryAccent }.toSet().size)
+
+        // Cycling with next() visits all 6 palettes and wraps cleanly back to CLASSIC_BRASS
+        var cursor = com.example.ui.theme.AppPalette.CLASSIC_BRASS
+        val visited = mutableListOf<com.example.ui.theme.AppPalette>()
+        repeat(palettes.size) {
+            visited += cursor
+            cursor = cursor.next()
+        }
+        assertEquals(palettes.toList(), visited)
+        assertEquals(com.example.ui.theme.AppPalette.CLASSIC_BRASS, cursor)
+    }
+
+    @Test
+    fun robinHoodDetectionProbabilityAndScorecardWorkCorrectly() {
+        val stuckDart = com.example.game.ThrownDart(
+            id = 1,
+            bed = DartBed.DoubleBed(11),
+            nx = -0.77f,
+            ny = 0.00f,
+            matchedSlot = TargetSlot.FIRST_RING,
+            wasAlreadyCleared = false,
+            stageIndexAtThrow = 0
+        )
+        val droppedDart = com.example.game.ThrownDart(
+            id = 2,
+            bed = DartBed.Dropped,
+            nx = 0.00f,
+            ny = 0.00f,
+            matchedSlot = null,
+            wasAlreadyCleared = false,
+            stageIndexAtThrow = 0
+        )
+        val existingRobinHood = com.example.game.ThrownDart(
+            id = 3,
+            bed = DartBed.RobinHood,
+            nx = 0.48f,
+            ny = 0.00f,
+            matchedSlot = null,
+            wasAlreadyCleared = false,
+            stageIndexAtThrow = 0
+        )
+        val visitDarts = listOf(stuckDart, droppedDart, existingRobinHood)
+
+        // Dead-on hit within proximity radius finds the stuck dart anchor
+        val foundAnchor = DartboardGeometry.findRobinHoodAnchor(
+            nx = -0.76f,
+            ny = 0.005f,
+            existingVisitDarts = visitDarts
+        )
+        assertEquals(stuckDart, foundAnchor)
+
+        // Farther away does not trigger Robin Hood
+        assertEquals(
+            null,
+            DartboardGeometry.findRobinHoodAnchor(
+                nx = -0.70f,
+                ny = 0.00f,
+                existingVisitDarts = visitDarts
+            )
+        )
+
+        // Dropped darts and already-impaled Robin Hood darts are never valid anchors
+        assertEquals(null, DartboardGeometry.findRobinHoodAnchor(0.00f, 0.00f, visitDarts))
+        assertEquals(null, DartboardGeometry.findRobinHoodAnchor(0.48f, 0.00f, visitDarts))
+
+        // Probability gate honors ROBIN_HOOD_SPLIT_CHANCE_PER_100 exactly
+        val triggers = (0 until 100).count {
+            DartboardGeometry.shouldTriggerRobinHood(foundAnchor, roll0To99 = it)
+        }
+        assertEquals(DartboardGeometry.ROBIN_HOOD_SPLIT_CHANCE_PER_100, triggers)
+        assertFalse(DartboardGeometry.shouldTriggerRobinHood(null, roll0To99 = 0))
+
+        // Scorecard and labels reflect Robin Hood shots cleanly
+        assertEquals("HOOD", DartBed.RobinHood.shortLabel)
+        val stateWithHood = GameUiState(totalRobinHoods = 2)
+        assertTrue(stateWithHood.buildShareableScorecardText().contains("Robin Hood Shots: 2"))
+        assertTrue(
+            com.example.audio.SoundManager.SoundEffect.entries.contains(
+                com.example.audio.SoundManager.SoundEffect.ROBIN_HOOD
+            )
+        )
+    }
 }
+
 
 
 

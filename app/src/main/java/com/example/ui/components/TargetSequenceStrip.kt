@@ -39,17 +39,7 @@ import com.example.game.CompletedStageRecord
 import com.example.game.CrosslineStage
 import com.example.game.TargetRing
 import com.example.game.TargetSlot
-import com.example.ui.theme.BrassGold
-import com.example.ui.theme.BrassGoldBright
-import com.example.ui.theme.BrassGoldDim
-import com.example.ui.theme.ChalkIvory
-import com.example.ui.theme.EmeraldHit
-import com.example.ui.theme.EmeraldHitDeep
-import com.example.ui.theme.OcheBorder
-import com.example.ui.theme.OcheElevated
-import com.example.ui.theme.OcheObsidian
-import com.example.ui.theme.PewterDim
-import com.example.ui.theme.PewterMuted
+import com.example.ui.theme.AppPalette
 
 /**
  * Prominent horizontal target sequence strip displayed in the top scoreboard area.
@@ -65,7 +55,8 @@ fun TargetSequenceStrip(
     targetRing: TargetRing,
     isGameComplete: Boolean,
     onStageStripClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    palette: AppPalette = AppPalette.CLASSIC_BRASS
 ) {
     val listState = rememberLazyListState()
 
@@ -102,6 +93,7 @@ fun TargetSequenceStrip(
                 isCompleted = isCompleted,
                 dartsTaken = completedRecord?.dartsTaken,
                 clearedSlots = if (isActive) clearedSlotsOnCurrentStage else emptySet(),
+                palette = palette,
                 onClick = onStageStripClick
             )
         }
@@ -117,22 +109,23 @@ private fun TargetSequenceChip(
     isCompleted: Boolean,
     dartsTaken: Int?,
     clearedSlots: Set<TargetSlot>,
+    palette: AppPalette,
     onClick: () -> Unit
 ) {
     val containerColor by animateColorAsState(
         targetValue = when {
-            isActive -> BrassGoldDim.copy(alpha = 0.92f)
-            isCompleted -> EmeraldHitDeep.copy(alpha = 0.72f)
-            else -> OcheElevated.copy(alpha = 0.78f)
+            isActive -> palette.primaryDim.copy(alpha = 0.92f)
+            isCompleted -> palette.hitDeep.copy(alpha = 0.72f)
+            else -> palette.surfaceElevated.copy(alpha = 0.78f)
         },
         animationSpec = tween(220),
         label = "seq_chip_bg"
     )
     val borderColor by animateColorAsState(
         targetValue = when {
-            isActive -> BrassGoldBright
-            isCompleted -> EmeraldHit.copy(alpha = 0.85f)
-            else -> OcheBorder.copy(alpha = 0.8f)
+            isActive -> palette.primaryBright
+            isCompleted -> palette.hitColor.copy(alpha = 0.85f)
+            else -> palette.border.copy(alpha = 0.8f)
         },
         animationSpec = tween(220),
         label = "seq_chip_border"
@@ -160,9 +153,9 @@ private fun TargetSequenceChip(
                     .clip(CircleShape)
                     .background(
                         when {
-                            isActive -> BrassGoldBright
-                            isCompleted -> EmeraldHit
-                            else -> OcheObsidian.copy(alpha = 0.7f)
+                            isActive -> palette.primaryBright
+                            isCompleted -> palette.hitColor
+                            else -> palette.bgBottom.copy(alpha = 0.75f)
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -171,7 +164,7 @@ private fun TargetSequenceChip(
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = OcheObsidian,
+                        tint = palette.bgBottom,
                         modifier = Modifier.size(15.dp)
                     )
                 } else {
@@ -179,7 +172,7 @@ private fun TargetSequenceChip(
                         text = "$stageNumber",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (isActive) OcheObsidian else PewterMuted
+                        color = if (isActive) palette.bgBottom else palette.textMuted
                     )
                 }
             }
@@ -198,9 +191,9 @@ private fun TargetSequenceChip(
                 },
                 fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                 color = when {
-                    isActive -> ChalkIvory
-                    isCompleted -> EmeraldHit
-                    else -> PewterMuted
+                    isActive -> palette.textPrimary
+                    isCompleted -> palette.hitColor
+                    else -> palette.textMuted
                 }
             )
 
@@ -210,16 +203,16 @@ private fun TargetSequenceChip(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TargetPipDot(hit = TargetSlot.FIRST_RING in clearedSlots)
-                    TargetPipDot(hit = TargetSlot.BULL in clearedSlots, isBull = true)
-                    TargetPipDot(hit = TargetSlot.SECOND_RING in clearedSlots)
+                    TargetPipDot(hit = TargetSlot.FIRST_RING in clearedSlots, palette = palette)
+                    TargetPipDot(hit = TargetSlot.BULL in clearedSlots, palette = palette, isBull = true)
+                    TargetPipDot(hit = TargetSlot.SECOND_RING in clearedSlots, palette = palette)
                 }
             } else if (isCompleted && dartsTaken != null) {
                 Text(
                     text = "${dartsTaken}d",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = EmeraldHit.copy(alpha = 0.92f)
+                    color = palette.hitColor.copy(alpha = 0.92f)
                 )
             }
         }
@@ -229,6 +222,7 @@ private fun TargetSequenceChip(
 @Composable
 private fun TargetPipDot(
     hit: Boolean,
+    palette: AppPalette,
     isBull: Boolean = false
 ) {
     val dotSize = if (isBull) 11.dp else 9.dp
@@ -238,14 +232,14 @@ private fun TargetPipDot(
             .clip(CircleShape)
             .background(
                 when {
-                    hit -> EmeraldHit
-                    isBull -> BrassGoldBright
-                    else -> PewterDim.copy(alpha = 0.85f)
+                    hit -> palette.hitColor
+                    isBull -> palette.primaryBright
+                    else -> palette.textMuted.copy(alpha = 0.55f)
                 }
             )
             .border(
                 width = 1.dp,
-                color = if (hit) ChalkIvory.copy(alpha = 0.7f) else OcheObsidian.copy(alpha = 0.6f),
+                color = if (hit) palette.textPrimary.copy(alpha = 0.75f) else palette.bgBottom.copy(alpha = 0.65f),
                 shape = CircleShape
             )
     )

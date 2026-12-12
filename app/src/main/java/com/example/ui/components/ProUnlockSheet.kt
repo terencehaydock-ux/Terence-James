@@ -111,7 +111,9 @@ fun ProUnlockSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val isProUnlocked = billingState.isProUnlocked || savedPubPassCode.isNotBlank()
+    val isProUnlocked = com.example.game.GameUiState.UNLOCK_ALL_FEATURES_IN_EDIT_MODE ||
+        billingState.isProUnlocked ||
+        savedPubPassCode.isNotBlank()
 
     var pubSubTab by remember(pendingInvitePubCode) {
         mutableStateOf(

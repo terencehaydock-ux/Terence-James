@@ -1,8 +1,10 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -41,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.billing.BillingUiState
@@ -51,19 +57,7 @@ import com.example.game.ModeHighScores
 import com.example.game.SweepDirection
 import com.example.game.TargetRing
 import com.example.game.ThrowOrderRule
-import com.example.ui.theme.BrassGold
-import com.example.ui.theme.BrassGoldBright
-import com.example.ui.theme.BrassGoldDim
-import com.example.ui.theme.ChalkIvory
-import com.example.ui.theme.CrimsonMiss
-import com.example.ui.theme.EmeraldHit
-import com.example.ui.theme.EmeraldHitDeep
-import com.example.ui.theme.OcheBorder
-import com.example.ui.theme.OcheElevated
-import com.example.ui.theme.OcheObsidian
-import com.example.ui.theme.OcheSlate
-import com.example.ui.theme.OcheSurface
-import com.example.ui.theme.PewterMuted
+import com.example.ui.theme.AppPalette
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,10 +69,13 @@ fun SettingsSheet(
     onOpenProUnlock: () -> Unit,
     onOpenCosmetics: () -> Unit,
     onOpenRecords: () -> Unit,
-    onTargetRingChange: (TargetRing) -> Unit,
+    onTargetRingChange: (TargetRing) -> Unit = {},
     onBullRuleChange: (BullRule) -> Unit,
-    onDirectionChange: (SweepDirection) -> Unit,
     onThrowOrderRuleChange: (ThrowOrderRule) -> Unit = {},
+    onTimedModeChange: (Boolean) -> Unit = {},
+    onTimeLimitChange: (Long) -> Unit = {},
+    onPaletteChange: (AppPalette) -> Unit = {},
+    onDirectionChange: (SweepDirection) -> Unit = {},
     onDropRateChange: (Int) -> Unit,
     onSoundEffectsChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
@@ -86,13 +83,16 @@ fun SettingsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ringPrefix = settings.targetRing.prefix
-    val isProUnlocked = billingState.isProUnlocked
+    val isProUnlocked = com.example.game.GameUiState.UNLOCK_ALL_FEATURES_IN_EDIT_MODE ||
+        billingState.isProUnlocked ||
+        settings.hasActivePubTeamSeat
+    val activePalette = settings.appPalette
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = OcheSlate,
-        contentColor = ChalkIvory
+        containerColor = activePalette.bgTop,
+        contentColor = activePalette.textPrimary
     ) {
         Column(
             modifier = Modifier
@@ -112,7 +112,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkIvory
+                    color = activePalette.textPrimary
                 )
                 IconButton(
                     onClick = onDismiss,
@@ -121,7 +121,7 @@ fun SettingsSheet(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.cd_close_sheet),
-                        tint = PewterMuted
+                        tint = activePalette.textMuted
                     )
                 }
             }
@@ -137,10 +137,10 @@ fun SettingsSheet(
                     }
                     .testTag("settings_pro_banner"),
                 shape = MaterialTheme.shapes.medium,
-                color = if (isProUnlocked) EmeraldHitDeep.copy(alpha = 0.7f) else BrassGoldDim,
+                color = if (isProUnlocked) activePalette.hitDeep.copy(alpha = 0.7f) else activePalette.primaryDim,
                 border = BorderStroke(
                     1.25.dp,
-                    if (isProUnlocked) EmeraldHit else BrassGold
+                    if (isProUnlocked) activePalette.hitColor else activePalette.primaryAccent
                 )
             ) {
                 Row(
@@ -153,7 +153,7 @@ fun SettingsSheet(
                     Icon(
                         imageVector = if (isProUnlocked) Icons.Rounded.CheckCircle else Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = if (isProUnlocked) EmeraldHit else BrassGoldBright,
+                        tint = if (isProUnlocked) activePalette.hitColor else activePalette.primaryBright,
                         modifier = Modifier.size(22.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -164,7 +164,7 @@ fun SettingsSheet(
                                 stringResource(R.string.settings_pro_banner_title, billingState.formattedPrice)
                             },
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (isProUnlocked) EmeraldHit else BrassGoldBright
+                            color = if (isProUnlocked) activePalette.hitColor else activePalette.primaryBright
                         )
                         Text(
                             text = stringResource(
@@ -175,7 +175,7 @@ fun SettingsSheet(
                                 }
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ChalkIvory.copy(alpha = 0.85f)
+                            color = activePalette.textPrimary.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -192,8 +192,8 @@ fun SettingsSheet(
                     }
                     .testTag("settings_cosmetics_banner"),
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder)
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
             ) {
                 Row(
                     modifier = Modifier
@@ -205,14 +205,14 @@ fun SettingsSheet(
                     Icon(
                         imageVector = Icons.Rounded.Palette,
                         contentDescription = null,
-                        tint = BrassGoldBright,
+                        tint = activePalette.primaryBright,
                         modifier = Modifier.size(22.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.cosmetics_settings_card_title),
                             style = MaterialTheme.typography.titleSmall,
-                            color = ChalkIvory
+                            color = activePalette.textPrimary
                         )
                         Text(
                             text = stringResource(
@@ -221,7 +221,7 @@ fun SettingsSheet(
                                 settings.dartStyle.displayName
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = PewterMuted
+                            color = activePalette.textMuted
                         )
                     }
                 }
@@ -238,8 +238,8 @@ fun SettingsSheet(
                     }
                     .testTag("settings_records_banner"),
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder)
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
             ) {
                 Row(
                     modifier = Modifier
@@ -251,14 +251,14 @@ fun SettingsSheet(
                     Icon(
                         imageVector = Icons.Rounded.EmojiEvents,
                         contentDescription = null,
-                        tint = BrassGoldBright,
+                        tint = activePalette.primaryBright,
                         modifier = Modifier.size(22.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.records_settings_card_title),
                             style = MaterialTheme.typography.titleSmall,
-                            color = ChalkIvory
+                            color = activePalette.textPrimary
                         )
                         val descText = if (modeHighScores.bestTimeSeconds == null && modeHighScores.bestHitStreak == 0) {
                             stringResource(R.string.records_settings_card_desc_empty)
@@ -273,8 +273,161 @@ fun SettingsSheet(
                         Text(
                             text = descText,
                             style = MaterialTheme.typography.bodySmall,
-                            color = PewterMuted
+                            color = activePalette.textMuted
                         )
+                    }
+                }
+            }
+
+            // Visual Color Palette & Glow Atmosphere
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.palette_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = activePalette.primaryBright
+                )
+                Text(
+                    text = stringResource(R.string.palette_section_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = activePalette.textMuted
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppPalette.entries.forEach { palette ->
+                        val isSelected = settings.appPalette == palette
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onPaletteChange(palette) }
+                                .testTag("palette_option_${palette.id}"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) palette.surfaceElevated else activePalette.surface,
+                            border = BorderStroke(
+                                if (isSelected) 1.5.dp else 1.dp,
+                                if (isSelected) palette.primaryAccent else activePalette.border
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    // Palette Swatch preview dots
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(13.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.primaryAccent)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(13.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.secondaryAccent)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(13.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.bgTop)
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = palette.displayName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) palette.primaryBright else activePalette.textPrimary
+                                        )
+                                        Text(
+                                            text = palette.subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = activePalette.textMuted
+                                        )
+                                    }
+                                }
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = { onPaletteChange(palette) },
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = palette.primaryAccent,
+                                        unselectedColor = activePalette.textMuted
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Timed Challenge Mode
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_timed_mode_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = activePalette.primaryBright
+                )
+                Text(
+                    text = stringResource(R.string.settings_timed_mode_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = activePalette.textMuted
+                )
+                OptionRadioCard(
+                    label = stringResource(R.string.settings_timed_mode_off),
+                    selected = !settings.isTimedMode,
+                    palette = activePalette,
+                    testTag = "timed_mode_off",
+                    onClick = { onTimedModeChange(false) }
+                )
+                OptionRadioCard(
+                    label = stringResource(R.string.settings_timed_mode_on),
+                    selected = settings.isTimedMode,
+                    palette = activePalette,
+                    testTag = "timed_mode_on",
+                    onClick = { onTimedModeChange(true) }
+                )
+
+                if (settings.isTimedMode) {
+                    Text(
+                        text = stringResource(R.string.settings_time_limit_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = activePalette.textPrimary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(60L to "60s", 90L to "90s", 120L to "120s", 180L to "180s").forEach { (secs, label) ->
+                            val isSel = settings.timeLimitSeconds == secs
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onTimeLimitChange(secs) }
+                                    .testTag("time_limit_${secs}s"),
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isSel) activePalette.primaryDim else activePalette.surface,
+                                border = BorderStroke(1.dp, if (isSel) activePalette.primaryAccent else activePalette.border)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSel) activePalette.primaryBright else activePalette.textMuted,
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -284,44 +437,21 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_throw_order_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = BrassGoldBright
+                    color = activePalette.primaryBright
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_throw_order_one_per_target, ringPrefix),
                     selected = settings.throwOrderRule == ThrowOrderRule.ONE_ARROW_PER_TARGET,
+                    palette = activePalette,
                     testTag = "throw_order_one_per_target",
                     onClick = { onThrowOrderRuleChange(ThrowOrderRule.ONE_ARROW_PER_TARGET) }
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_throw_order_any),
                     selected = settings.throwOrderRule == ThrowOrderRule.ANY_ORDER,
+                    palette = activePalette,
                     testTag = "throw_order_any",
                     onClick = { onThrowOrderRuleChange(ThrowOrderRule.ANY_ORDER) }
-                )
-            }
-
-            // Target Ring Selection (Doubles vs Trebles)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_target_ring_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = BrassGoldBright
-                )
-                OptionRadioCard(
-                    label = stringResource(R.string.settings_ring_doubles),
-                    selected = settings.targetRing == TargetRing.DOUBLES,
-                    testTag = "settings_ring_doubles",
-                    onClick = { onTargetRingChange(TargetRing.DOUBLES) }
-                )
-                OptionRadioCard(
-                    label = stringResource(R.string.settings_ring_trebles),
-                    selected = settings.targetRing == TargetRing.TREBLES,
-                    locked = !isProUnlocked,
-                    testTag = "settings_ring_trebles",
-                    onClick = {
-                        if (!isProUnlocked) onDismiss()
-                        onTargetRingChange(TargetRing.TREBLES)
-                    }
                 )
             }
 
@@ -330,17 +460,19 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_bull_rule_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = BrassGoldBright
+                    color = activePalette.primaryBright
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_bull_any),
                     selected = settings.bullRule == BullRule.ANY_BULL,
+                    palette = activePalette,
                     testTag = "bull_rule_any",
                     onClick = { onBullRuleChange(BullRule.ANY_BULL) }
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_bull_inner_only),
                     selected = settings.bullRule == BullRule.INNER_BULL_ONLY,
+                    palette = activePalette,
                     testTag = "bull_rule_inner_only",
                     onClick = { onBullRuleChange(BullRule.INNER_BULL_ONLY) }
                 )
@@ -351,17 +483,19 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_direction_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = BrassGoldBright
+                    color = activePalette.primaryBright
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_direction_cw, ringPrefix),
                     selected = settings.sweepDirection == SweepDirection.CLOCKWISE,
+                    palette = activePalette,
                     testTag = "direction_clockwise",
                     onClick = { onDirectionChange(SweepDirection.CLOCKWISE) }
                 )
                 OptionRadioCard(
                     label = stringResource(R.string.settings_direction_ccw, ringPrefix),
                     selected = settings.sweepDirection == SweepDirection.COUNTER_CLOCKWISE,
+                    palette = activePalette,
                     testTag = "direction_counter_clockwise",
                     onClick = { onDirectionChange(SweepDirection.COUNTER_CLOCKWISE) }
                 )
@@ -370,8 +504,8 @@ fun SettingsSheet(
             // Dropped Dart Chance (per 100 darts)
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder)
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
             ) {
                 Column(
                     modifier = Modifier
@@ -391,13 +525,13 @@ fun SettingsSheet(
                             Text(
                                 text = stringResource(R.string.settings_drop_rate_title),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BrassGoldBright
+                                color = activePalette.primaryBright
                             )
                             if (!isProUnlocked) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lock,
                                     contentDescription = stringResource(R.string.cd_pro_locked),
-                                    tint = BrassGold,
+                                    tint = activePalette.primaryAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -409,14 +543,14 @@ fun SettingsSheet(
                                 stringResource(R.string.settings_drop_rate_value, settings.dropRatePer100)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (settings.dropRatePer100 == 0) PewterMuted else CrimsonMiss
+                            color = if (settings.dropRatePer100 == 0) activePalette.textMuted else activePalette.missColor
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.settings_drop_rate_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = PewterMuted
+                        color = activePalette.textMuted
                     )
 
                     Slider(
@@ -433,9 +567,9 @@ fun SettingsSheet(
                         steps = 14,
                         modifier = Modifier.testTag("drop_rate_slider"),
                         colors = SliderDefaults.colors(
-                            thumbColor = BrassGoldBright,
-                            activeTrackColor = BrassGold,
-                            inactiveTrackColor = OcheElevated
+                            thumbColor = activePalette.primaryBright,
+                            activeTrackColor = activePalette.primaryAccent,
+                            inactiveTrackColor = activePalette.surfaceElevated
                         )
                     )
 
@@ -465,18 +599,18 @@ fun SettingsSheet(
                                     }
                                     .testTag("drop_preset_$rate"),
                                 shape = MaterialTheme.shapes.small,
-                                color = if (selected) BrassGoldDim else OcheElevated,
+                                color = if (selected) activePalette.primaryDim else activePalette.surfaceElevated,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) BrassGold else OcheBorder
+                                    if (selected) activePalette.primaryAccent else activePalette.border
                                 )
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) BrassGoldBright else ChalkIvory,
+                                    color = if (selected) activePalette.primaryBright else activePalette.textPrimary,
                                     modifier = Modifier.padding(vertical = 8.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -487,8 +621,8 @@ fun SettingsSheet(
             // Sound Effects Toggle
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder)
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
             ) {
                 Row(
                     modifier = Modifier
@@ -501,12 +635,12 @@ fun SettingsSheet(
                         Text(
                             text = stringResource(R.string.settings_sound_title),
                             style = MaterialTheme.typography.titleSmall,
-                            color = ChalkIvory
+                            color = activePalette.textPrimary
                         )
                         Text(
                             text = stringResource(R.string.settings_sound_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = PewterMuted
+                            color = activePalette.textMuted
                         )
                     }
                     Switch(
@@ -514,8 +648,8 @@ fun SettingsSheet(
                         onCheckedChange = onSoundEffectsChange,
                         modifier = Modifier.testTag("sound_effects_switch"),
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = OcheObsidian,
-                            checkedTrackColor = BrassGold
+                            checkedThumbColor = activePalette.bgBottom,
+                            checkedTrackColor = activePalette.primaryAccent
                         )
                     )
                 }
@@ -524,8 +658,8 @@ fun SettingsSheet(
             // Haptics Toggle
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder)
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
             ) {
                 Row(
                     modifier = Modifier
@@ -538,12 +672,12 @@ fun SettingsSheet(
                         Text(
                             text = stringResource(R.string.settings_haptics_title),
                             style = MaterialTheme.typography.titleSmall,
-                            color = ChalkIvory
+                            color = activePalette.textPrimary
                         )
                         Text(
                             text = stringResource(R.string.settings_haptics_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = PewterMuted
+                            color = activePalette.textMuted
                         )
                     }
                     Switch(
@@ -551,32 +685,32 @@ fun SettingsSheet(
                         onCheckedChange = onHapticsChange,
                         modifier = Modifier.testTag("haptics_switch"),
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = OcheObsidian,
-                            checkedTrackColor = BrassGold
+                            checkedThumbColor = activePalette.bgBottom,
+                            checkedTrackColor = activePalette.primaryAccent
                         )
                     )
                 }
             }
 
-            HorizontalDivider(color = OcheBorder)
+            HorizontalDivider(color = activePalette.border)
 
             // How To Play Guide
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = OcheSurface,
-                border = BorderStroke(1.dp, OcheBorder.copy(alpha = 0.7f))
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border.copy(alpha = 0.7f))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = stringResource(R.string.settings_how_to_play_title),
                         style = MaterialTheme.typography.titleSmall,
-                        color = BrassGoldBright
+                        color = activePalette.primaryBright
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.settings_how_to_play_body),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = ChalkIvory.copy(alpha = 0.88f)
+                        color = activePalette.textPrimary.copy(alpha = 0.88f)
                     )
                 }
             }
@@ -588,6 +722,7 @@ fun SettingsSheet(
 private fun OptionRadioCard(
     label: String,
     selected: Boolean,
+    palette: AppPalette,
     testTag: String,
     onClick: () -> Unit,
     locked: Boolean = false
@@ -599,8 +734,8 @@ private fun OptionRadioCard(
             .clickable(onClick = onClick)
             .testTag(testTag),
         shape = MaterialTheme.shapes.medium,
-        color = if (selected) BrassGoldDim.copy(alpha = 0.6f) else OcheSurface,
-        border = BorderStroke(1.dp, if (selected) BrassGold else OcheBorder)
+        color = if (selected) palette.primaryDim.copy(alpha = 0.65f) else palette.surface,
+        border = BorderStroke(1.dp, if (selected) palette.primaryAccent else palette.border)
     ) {
         Row(
             modifier = Modifier
@@ -612,21 +747,21 @@ private fun OptionRadioCard(
                 selected = selected,
                 onClick = onClick,
                 colors = RadioButtonDefaults.colors(
-                    selectedColor = BrassGoldBright,
-                    unselectedColor = PewterMuted
+                    selectedColor = palette.primaryBright,
+                    unselectedColor = palette.textMuted
                 )
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) BrassGoldBright else ChalkIvory,
+                color = if (selected) palette.primaryBright else palette.textPrimary,
                 modifier = Modifier.weight(1f)
             )
             if (locked) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = stringResource(R.string.cd_pro_locked),
-                    tint = BrassGold,
+                    tint = palette.primaryAccent,
                     modifier = Modifier
                         .padding(end = 6.dp)
                         .size(16.dp)

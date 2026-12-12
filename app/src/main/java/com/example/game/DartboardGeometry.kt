@@ -123,6 +123,51 @@ object DartboardGeometry {
         return clampedRate > 0 && roll0To99 in 0 until clampedRate
     }
 
+    /**
+     * Normalized distance threshold (relative to board surround radius = 1.0f) within which
+     * an incoming dart lands directly on the flight/shaft hub of a dart already stuck in the board.
+     */
+    const val ROBIN_HOOD_PROXIMITY_RADIUS = 0.024f
+
+    /**
+     * Probability (out of 100) that a dart landing dead-on an existing dart's flight hub
+     * splits the shaft and sticks into it (a Robin Hood) instead of deflecting beside it.
+     */
+    const val ROBIN_HOOD_SPLIT_CHANCE_PER_100 = 35
+
+    /**
+     * Finds the closest dart already embedded in the board during the current visit whose shaft
+     * lies within [proximityRadius] of the incoming dart at ([nx], [ny]).
+     * Dropped darts and already-impaled Robin Hood darts are excluded as anchors.
+     */
+    fun findRobinHoodAnchor(
+        nx: Float,
+        ny: Float,
+        existingVisitDarts: List<ThrownDart>,
+        proximityRadius: Float = ROBIN_HOOD_PROXIMITY_RADIUS
+    ): ThrownDart? {
+        return existingVisitDarts
+            .asSequence()
+            .filter { it.bed !is DartBed.Dropped && it.bed !is DartBed.RobinHood }
+            .map { dart -> dart to hypot((nx - dart.nx).toDouble(), (ny - dart.ny).toDouble()).toFloat() }
+            .filter { (_, dist) -> dist <= proximityRadius }
+            .minByOrNull { (_, dist) -> dist }
+            ?.first
+    }
+
+    /**
+     * Evaluates whether a dead-on stem hit triggers a Robin Hood shaft-split given a roll in 0..99.
+     */
+    fun shouldTriggerRobinHood(
+        anchorDart: ThrownDart?,
+        roll0To99: Int,
+        splitChancePer100: Int = ROBIN_HOOD_SPLIT_CHANCE_PER_100
+    ): Boolean {
+        if (anchorDart == null) return false
+        val clamped = splitChancePer100.coerceIn(0, 100)
+        return clamped > 0 && roll0To99 in 0 until clamped
+    }
+
     /** Sway damping factor inside the Right Mouse Button (RMB) Steady Aim sweet-spot window. */
     const val STEADY_AIM_SWAY_DAMPING = 0.24f
 

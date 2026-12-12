@@ -1,6 +1,7 @@
 package com.example.game
 
 import com.example.billing.BillingUiState
+import com.example.ui.theme.AppPalette
 
 enum class PlayMode {
     SCORER,
@@ -105,6 +106,10 @@ sealed interface DartBed {
     data object Dropped : DartBed {
         override val shortLabel: String = "DROP"
     }
+
+    data object RobinHood : DartBed {
+        override val shortLabel: String = "HOOD"
+    }
 }
 
 data class ThrowVisualEvent(
@@ -112,7 +117,8 @@ data class ThrowVisualEvent(
     val dartId: Int,
     val nx: Float,
     val ny: Float,
-    val wasDropped: Boolean
+    val wasDropped: Boolean,
+    val wasRobinHood: Boolean = false
 )
 
 data class ThrownDart(
@@ -160,7 +166,21 @@ sealed interface FeedbackEvent {
         val missedTargetLabel: String? = null,
         val nextOrderedTargetLabel: String? = null
     ) : FeedbackEvent
+    data class RobinHood(
+        val anchorBedLabel: String?,
+        val remainingLabels: String,
+        val missedTargetLabel: String? = null,
+        val nextOrderedTargetLabel: String? = null
+    ) : FeedbackEvent
     data object GameWon : FeedbackEvent
+    data class TimeExpired(
+        val stagesCompleted: Int,
+        val timeLimitSeconds: Long
+    ) : FeedbackEvent
+    data class TimedCleared(
+        val remainingSeconds: Long,
+        val totalDarts: Int
+    ) : FeedbackEvent
 }
 
 data class GameSettings(
@@ -169,12 +189,15 @@ data class GameSettings(
     val bullRule: BullRule = BullRule.ANY_BULL,
     val sweepDirection: SweepDirection = SweepDirection.CLOCKWISE,
     val throwOrderRule: ThrowOrderRule = ThrowOrderRule.ONE_ARROW_PER_TARGET,
+    val isTimedMode: Boolean = false,
+    val timeLimitSeconds: Long = 120L,
     val soundEffectsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val dropRatePer100: Int = 2, // Realistic average ~2 dropped/bounced darts per 100 throws
     val selectedCharacter: ThrowCharacter = ThrowCharacter.MAYA,
     val boardTheme: BoardTheme = BoardTheme.CLASSIC_PUB,
     val dartStyle: DartStyle = DartStyle.CHARACTER_SIGNATURE,
+    val appPalette: AppPalette = AppPalette.CLASSIC_BRASS,
     val pubTeamPassCode: String = "",
     val pubTeamName: String = ""
 ) {
@@ -192,6 +215,7 @@ data class GameUiState(
     val totalDartsThrown: Int = 0,
     val totalTargetHits: Int = 0,
     val totalDroppedDarts: Int = 0,
+    val totalRobinHoods: Int = 0,
     val currentVisitDarts: List<ThrownDart> = emptyList(),
     val visitNumber: Int = 1,
     val completedStages: List<CompletedStageRecord> = emptyList(),
@@ -201,6 +225,7 @@ data class GameUiState(
     val currentCleanLineStreak: Int = 0,
     val bestRunCleanLineStreak: Int = 0,
     val isGameComplete: Boolean = false,
+    val isTimeExpired: Boolean = false,
     val showVictoryDialog: Boolean = false,
     val highScores: HighScoreRecords = HighScoreRecords(),
     val newRecordFlags: NewRecordFlags = NewRecordFlags(),
@@ -221,20 +246,34 @@ data class GameUiState(
     val showHighScoresSheet: Boolean = false,
     val showMultiplayerSheet: Boolean = false
 ) {
+    val remainingTimeSeconds: Long
+        get() = if (!settings.isTimedMode) 0L else (settings.timeLimitSeconds - elapsedSeconds).coerceAtLeast(0L)
+
+    val isTimeRunningLow: Boolean
+        get() = settings.isTimedMode && remainingTimeSeconds in 1L..15L
     val isProUnlocked: Boolean
-        get() = billing.isProUnlocked || settings.hasActivePubTeamSeat
+        get() = UNLOCK_ALL_FEATURES_IN_EDIT_MODE || billing.isProUnlocked || settings.hasActivePubTeamSeat
 
     val isBoardPackUnlocked: Boolean
-        get() = billing.isBoardPackUnlocked || settings.hasActivePubTeamSeat
+        get() = UNLOCK_ALL_FEATURES_IN_EDIT_MODE || billing.isBoardPackUnlocked || settings.hasActivePubTeamSeat
 
     val isDartPackUnlocked: Boolean
-        get() = billing.isDartPackUnlocked || settings.hasActivePubTeamSeat
+        get() = UNLOCK_ALL_FEATURES_IN_EDIT_MODE || billing.isDartPackUnlocked || settings.hasActivePubTeamSeat
 
     fun isBoardThemeUnlocked(theme: BoardTheme): Boolean =
-        theme.isUnlocked(isProUnlocked = isProUnlocked, records = highScores)
+        UNLOCK_ALL_FEATURES_IN_EDIT_MODE || theme.isUnlocked(isProUnlocked = isProUnlocked, records = highScores)
 
     fun isDartStyleUnlocked(style: DartStyle): Boolean =
-        style.isUnlocked(isProUnlocked = isProUnlocked, records = highScores)
+        UNLOCK_ALL_FEATURES_IN_EDIT_MODE || style.isUnlocked(isProUnlocked = isProUnlocked, records = highScores)
+
+    companion object {
+        /**
+         * Temporary edit-mode override that unlocks all Pro features, characters,
+         * board themes, dart styles, and custom rules while iterating on the app.
+         * Set to false before release to re-enable Google Play Billing & milestone gates.
+         */
+        const val UNLOCK_ALL_FEATURES_IN_EDIT_MODE: Boolean = true
+    }
 
     val unlockedBoardsCount: Int
         get() = BoardTheme.entries.count { isBoardThemeUnlocked(it) }
@@ -342,6 +381,9 @@ data class GameUiState(
             appendLine("🏆 Grade: ${masteryGrade.badgeTitle}")
             appendLine("• Total Darts: $totalDartsThrown ($accuracyPercent% Hit Rate)")
             appendLine("• Time: $timeFormatted • Best Streak: $bestRunHitStreak • 3-Dart Clean Lines: $cleanThreeDartLinesCount/10")
+            if (totalRobinHoods > 0) {
+                appendLine("• 🏹 Robin Hood Shots: $totalRobinHoods")
+            }
             if (lineBadges.isNotBlank()) {
                 appendLine("• Lines: $lineBadges")
             }

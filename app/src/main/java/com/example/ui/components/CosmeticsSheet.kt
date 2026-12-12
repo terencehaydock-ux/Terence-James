@@ -98,14 +98,15 @@ fun CosmeticsSheet(
     var previewTheme by remember(equippedTheme) { mutableStateOf(equippedTheme) }
     var previewDartStyle by remember(equippedDartStyle) { mutableStateOf(equippedDartStyle) }
 
-    val unlockedBoardsCount = BoardTheme.entries.count { it.isUnlocked(isProUnlocked, highScores) }
+    val editModeUnlockAll = com.example.game.GameUiState.UNLOCK_ALL_FEATURES_IN_EDIT_MODE
+    val unlockedBoardsCount = BoardTheme.entries.count { editModeUnlockAll || it.isUnlocked(isProUnlocked, highScores) }
     val totalBoardsCount = BoardTheme.entries.size
-    val unlockedDartsCount = DartStyle.entries.count { it.isUnlocked(isProUnlocked, highScores) }
+    val unlockedDartsCount = DartStyle.entries.count { editModeUnlockAll || it.isUnlocked(isProUnlocked, highScores) }
     val totalDartsCount = DartStyle.entries.size
     val allMilestonesUnlocked = unlockedBoardsCount == totalBoardsCount && unlockedDartsCount == totalDartsCount
 
-    val isPreviewBoardLocked = !previewTheme.isUnlocked(isProUnlocked, highScores)
-    val isPreviewDartLocked = !previewDartStyle.isUnlocked(isProUnlocked, highScores)
+    val isPreviewBoardLocked = !(editModeUnlockAll || previewTheme.isUnlocked(isProUnlocked, highScores))
+    val isPreviewDartLocked = !(editModeUnlockAll || previewDartStyle.isUnlocked(isProUnlocked, highScores))
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -236,8 +237,8 @@ fun CosmeticsSheet(
             if (activeTab == 0) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BoardTheme.entries.forEach { theme ->
-                        val isMilestoneMet = theme.isMilestoneReached(highScores)
-                        val isUnlocked = theme.isUnlocked(isProUnlocked, highScores)
+                        val isMilestoneMet = editModeUnlockAll || theme.isMilestoneReached(highScores)
+                        val isUnlocked = editModeUnlockAll || theme.isUnlocked(isProUnlocked, highScores)
                         val isEquipped = theme == equippedTheme
                         val isPreviewing = theme == previewTheme
                         BoardThemeCard(
@@ -262,8 +263,8 @@ fun CosmeticsSheet(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     DartStyle.entries.forEach { style ->
-                        val isMilestoneMet = style.isMilestoneReached(highScores)
-                        val isUnlocked = style.isUnlocked(isProUnlocked, highScores)
+                        val isMilestoneMet = editModeUnlockAll || style.isMilestoneReached(highScores)
+                        val isUnlocked = editModeUnlockAll || style.isUnlocked(isProUnlocked, highScores)
                         val isEquipped = style == equippedDartStyle
                         val isPreviewing = style == previewDartStyle
                         DartStyleCard(
@@ -973,10 +974,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiniBoard(
     drawCircle(color = theme.outerBull, radius = outerBullR, center = center)
     drawCircle(color = theme.innerBull, radius = innerBullR, center = center)
     drawCircle(
-        color = theme.spiderWire.copy(alpha = 0.7f),
+        color = theme.spiderWire.copy(alpha = 0.42f),
         radius = doubleOuterR,
         center = center,
-        style = Stroke(width = 1f)
+        style = Stroke(width = 0.75f)
     )
 
     if (drawCrosslineBeam) {

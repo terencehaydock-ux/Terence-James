@@ -10,12 +10,20 @@
     <!-- HUD & Stats -->
     <string name="stat_line_label">LINE</string>
     <string name="stat_time_label">TIME</string>
+    <string name="stat_time_remaining_label">TIME LEFT</string>
+    <string name="stat_time_limit_label">TIME LIMIT</string>
+    <string name="stat_timed_mode_badge">TIMED</string>
     <string name="stat_streak_label">STREAK</string>
     <string name="stat_darts_label">DARTS</string>
     <string name="stat_pace_label">PACE</string>
     <string name="stat_accuracy_label">HIT %</string>
     <string name="stat_best_label">RECORDS</string>
     <string name="visit_label">VISIT %1$d</string>
+    <string name="visit_status_three_in_hand">3 DARTS IN HAND</string>
+    <string name="visit_status_clean_line">🔥 CLEAN 3-DART LINE</string>
+    <string name="visit_status_hits_one">1 HIT THIS VISIT</string>
+    <string name="visit_status_hits_multi">%1$d HITS THIS VISIT</string>
+    <string name="visit_status_one_to_rotate">1 TARGET TO ROTATE</string>
     <string name="targets_remaining_count">%1$d left on this line</string>
     <string name="all_targets_cleared">Line cleared!</string>
 
@@ -24,24 +32,25 @@
     <string name="target_red_bull_label">50 BULL</string>
     <string name="target_status_hit">HIT</string>
     <string name="target_status_needed">OPEN</string>
-    <string name="target_status_aim_now">AIM NOW</string>
+    <string name="target_status_aim_now">AIM</string>
     <string name="target_status_wait_turn">NEXT</string>
     <string name="visit_target_arrow_badge">ARROW %1$d/3 → %2$s</string>
     <string name="action_miss">MISS</string>
     <string name="action_miss_target">MISS %1$s → %2$s</string>
     <string name="action_undo">Undo</string>
     <string name="action_reset">New Game</string>
-    <string name="action_next_visit">Pull Darts</string>
+    <string name="action_next_visit">Next</string>
 
     <!-- Throw Mode Instructions -->
-    <string name="throw_hint_ready">Drag to aim (Right-click/RMB to steady) — release to throw</string>
-    <string name="throw_hint_ready_ordered">Arrow %1$d/3: Aim at %2$s (RMB to steady) — release to throw</string>
-    <string name="throw_hint_aiming">Aiming (%1$d%% steady) • Hold RMB to lock steady</string>
-    <string name="throw_hint_steady_aiming">RMB STEADY LOCK (%1$d%%) • Release or Left-Click to fire</string>
-    <string name="throw_steady_chip_on">RMB STEADY ON</string>
-    <string name="throw_steady_chip_off">RMB STEADY</string>
-    <string name="scorer_hint">Tap a target, tap the board, or hold Right Mouse Button to aim &amp; steady</string>
-    <string name="scorer_hint_ordered">Arrow %1$d/3: Throw at %2$s (hit or miss moves to %3$s • RMB to aim)</string>
+    <string name="throw_hint_ready">Drag on board to aim • Release to throw</string>
+    <string name="throw_hint_ready_ordered">Arrow %1$d/3: Aim at %2$s — release to throw</string>
+    <string name="throw_hint_ready_steadiness">AIM STABILITY %1$d%%</string>
+    <string name="throw_hint_aiming">AIMING • %1$d%% STEADY</string>
+    <string name="throw_hint_steady_aiming">STEADY LOCK • %1$d%%</string>
+    <string name="throw_steady_chip_on">Steady ON</string>
+    <string name="throw_steady_chip_off">Steady</string>
+    <string name="scorer_hint">Tap a target card or tap the board directly to score</string>
+    <string name="scorer_hint_ordered">Arrow %1$d/3: Throw at %2$s (hit or miss moves to %3$s)</string>
 
     <!-- Feedback Banners -->
     <string name="banner_line_cleared">LINE %1$d CLEARED in %2$d darts — Moving to %3$s • BULL • %4$s</string>
@@ -55,6 +64,18 @@
     <string name="banner_dart_dropped">Dropped dart! (%1$s lost) — need %2$s</string>
     <string name="banner_dart_dropped_generic">Dropped dart! Fell to the floor — need %1$s</string>
     <string name="banner_dart_dropped_ordered">Dropped dart on %1$s — Next arrow: %2$s</string>
+    <string name="banner_robin_hood">🏹 ROBIN HOOD! Split your %1$s dart (0 pts) — need %2$s</string>
+    <string name="banner_robin_hood_generic">🏹 ROBIN HOOD! Impaled your own dart (0 pts) — need %1$s</string>
+    <string name="banner_robin_hood_ordered">🏹 ROBIN HOOD on %1$s (0 pts) — Next arrow: %2$s</string>
+    <string name="canvas_robin_hood_callout">ROBIN HOOD! • 0 PTS</string>
+    <string name="banner_time_expired">TIME\'S UP! Completed %1$d/10 lines before the clock ran out.</string>
+    <string name="banner_timed_mode_cleared">BEAT THE CLOCK! Completed all 10 lines with %1$s remaining!</string>
+    <string name="banner_idle_streak">🔥 %1$d Hits in a row — in the zone!</string>
+    <string name="banner_idle_low_time">⏱ Low time! Keep your rhythm flowing</string>
+    <string name="banner_idle_final_target">⚡ Final target on this line — clear to advance!</string>
+    <string name="banner_idle_throw">Drag on the dartboard to aim • Release to throw</string>
+    <string name="banner_idle_start">Tap a target card or the dartboard to start your 10-line run</string>
+    <string name="banner_idle_focus">Smooth release &amp; steady rhythm along the crossline</string>
 
     <!-- Sequence Sheet -->
     <string name="sequence_sheet_title">%1$s Sequence</string>
@@ -65,6 +86,17 @@
 
     <!-- Settings Sheet -->
     <string name="settings_title">Game Rules &amp; Options</string>
+    <string name="palette_section_title">Theme Palette &amp; Atmosphere</string>
+    <string name="palette_section_desc">Transform the arena backdrop, scoreboard HUD, and vibrant accent glows</string>
+    <string name="settings_timed_mode_title">Timed Challenge Mode</string>
+    <string name="settings_timed_mode_desc">Race against the countdown clock to clear all 10 crosslines before time expires!</string>
+    <string name="settings_timed_mode_off">Standard (Untimed)</string>
+    <string name="settings_timed_mode_on">Timed Challenge Active</string>
+    <string name="settings_time_limit_title">Time Limit</string>
+    <string name="settings_time_limit_60s">60 Seconds (1 Min Blitz)</string>
+    <string name="settings_time_limit_90s">90 Seconds (Fast Pace)</string>
+    <string name="settings_time_limit_120s">120 Seconds (2 Min Standard)</string>
+    <string name="settings_time_limit_180s">180 Seconds (3 Min Challenge)</string>
     <string name="settings_throw_order_title">3-Arrow Target Order</string>
     <string name="settings_throw_order_one_per_target">1 Arrow Per Target (%1$s11 → Bull → %1$s6)</string>
     <string name="settings_throw_order_one_per_target_desc">Each arrow steps to the next target on the line even if you miss</string>
@@ -97,6 +129,12 @@
     <!-- Victory Screen -->
     <string name="victory_badge">BOARD CONQUERED</string>
     <string name="victory_title">All 10 Lines Cleared!</string>
+    <string name="victory_timed_out_badge">TIME EXPIRED</string>
+    <string name="victory_timed_out_title">Time\'s Up!</string>
+    <string name="victory_timed_out_desc">The clock ran out after %1$s. You completed %2$d of 10 lines.</string>
+    <string name="victory_timed_win_badge">BEAT THE CLOCK</string>
+    <string name="victory_timed_win_desc">Cleared all 10 lines with %1$s remaining on the clock!</string>
+    <string name="action_try_again">Try Again</string>
     <string name="victory_total_darts">Total Darts</string>
     <string name="victory_time">Time</string>
     <string name="victory_accuracy">Hit Rate</string>
@@ -111,6 +149,7 @@
     <string name="victory_play_again">Play Again</string>
     <string name="victory_review_board">View Board</string>
     <string name="victory_dropped_summary">%1$d dropped dart(s) during this run</string>
+    <string name="victory_robin_hood_summary">🏹 %1$d rare Robin Hood shot(s) landed in this run!</string>
     <string name="victory_clean_lines_summary">%1$d/10 Clean 3-Dart Lines</string>
     <string name="victory_share_scorecard_cta">Share Scorecard &amp; Challenge Pub</string>
     <string name="victory_link_youtube_cta">Link YouTube Video for Top 8</string>
@@ -322,7 +361,16 @@
     <string name="victory_versus_lost_title">%1$s Finished First (%2$d Darts)</string>
     <string name="victory_versus_summary">You: %1$d darts • %2$s: %3$d darts (%4$d/10 lines)</string>
 
+    <!-- Header Quick Action Dock -->
+    <string name="dock_label_theme">Theme</string>
+    <string name="dock_label_vs">VS</string>
+    <string name="dock_label_vs_live">VS Live</string>
+    <string name="dock_label_gear">Gear</string>
+    <string name="dock_label_new">New</string>
+    <string name="dock_label_rules">Rules</string>
+
     <!-- Accessibility Content Descriptions -->
+    <string name="cd_palette_cycle_button">Switch color theme palette</string>
     <string name="cd_multiplayer_button">Play multiplayer versus AI or online opponent</string>
     <string name="cd_sequence_button">View all 10 crosslines in sequence</string>
     <string name="cd_settings_button">Game rules and settings</string>

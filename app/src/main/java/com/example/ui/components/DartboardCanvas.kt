@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -115,6 +116,7 @@ fun DartboardCanvas(
     val context = LocalContext.current
     val density = LocalDensity.current
     val boardDescription = stringResource(R.string.cd_dartboard)
+    val robinHoodCalloutText = stringResource(R.string.canvas_robin_hood_callout)
 
     val latestOnImpact by rememberUpdatedState(onBoardImpact)
     val latestOnAimingChanged by rememberUpdatedState(onAimingChanged)
@@ -190,13 +192,17 @@ fun DartboardCanvas(
 
     // Unified Throw Visual Timeline (Arm whip -> 3D Dart Flight -> Stick Ripple OR Bounce-Out Tumble)
     var activeThrow by remember { mutableStateOf<ThrowVisualEvent?>(null) }
+    var lastLandedDartId by remember { mutableStateOf<Int?>(null) }
     val armThrowProgress = remember { Animatable(0f) }
     val dartFlightProgress = remember { Animatable(0f) }
+    val dartImpactRecoil = remember { Animatable(0f) }
     val dropFallProgress = remember { Animatable(1f) }
     val rippleProgress = remember { Animatable(1f) }
+    val robinHoodBurstProgress = remember { Animatable(1f) }
     var isDartAirborne by remember { mutableStateOf(false) }
     var isDropFalling by remember { mutableStateOf(false) }
     var ripplePoint by remember { mutableStateOf<Offset?>(null) }
+    var robinHoodPoint by remember { mutableStateOf<Offset?>(null) }
 
     LaunchedEffect(lastThrowVisual?.nonce) {
         val event = lastThrowVisual ?: return@LaunchedEffect
@@ -205,39 +211,80 @@ fun DartboardCanvas(
         isDropFalling = false
         armThrowProgress.snapTo(0f)
         dartFlightProgress.snapTo(0f)
+        dartImpactRecoil.snapTo(0f)
         dropFallProgress.snapTo(1f)
 
-        // Launch arm whip + follow-through concurrently with dart flight
+        // 1. Arm whip and follow-through animated with a snappy physics spring
         val armJob = launch {
             armThrowProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 390, easing = FastOutSlowInEasing)
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
             )
             armThrowProgress.snapTo(0f)
         }
 
-        // Dart releases from fingertips right as the arm whips forward (~85ms)
-        delay(85)
+        // 2. Dart releases from fingertips as arm reaches forward whip extension (~75ms)
+        delay(75)
         isDartAirborne = true
+        // Physics-based flight: initial throw launch velocity + spring damping towards the board plane
         dartFlightProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 225, easing = LinearEasing)
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            initialVelocity = 3.4f
         )
         isDartAirborne = false
+        lastLandedDartId = event.dartId
 
         if (event.wasDropped) {
             isDropFalling = true
             dropFallProgress.snapTo(0f)
             dropFallProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 500, easing = LinearEasing)
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessLow
+                ),
+                initialVelocity = 2.0f
             )
             isDropFalling = false
         } else {
             ripplePoint = Offset(event.nx, event.ny)
+            if (event.wasRobinHood) {
+                robinHoodPoint = Offset(event.nx, event.ny)
+                launch {
+                    robinHoodBurstProgress.snapTo(0f)
+                    robinHoodBurstProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 1650, easing = FastOutSlowInEasing)
+                    )
+                }
+            }
+            // Sisal impact shockwave ripple + micro-recoil spring of the newly embedded dart
             launch {
                 rippleProgress.snapTo(0f)
-                rippleProgress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+                rippleProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
+            }
+            launch {
+                dartImpactRecoil.snapTo(if (event.wasRobinHood) 1.55f else 1f)
+                dartImpactRecoil.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = if (event.wasRobinHood) Spring.DampingRatioLowBouncy else Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessHigh
+                    )
+                )
             }
         }
 
@@ -287,6 +334,27 @@ fun DartboardCanvas(
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = min(size.width, size.height) * 0.465f
             if (radius <= 0f) return@awaitEachGesture
+
+            if (playMode == PlayMode.SCORER) {
+                down.consume()
+                var latestPos = down.position
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull() ?: break
+                    if (change.pressed) {
+                        latestPos = change.position
+                        change.consume()
+                    } else {
+                        change.consume()
+                        break
+                    }
+                }
+                // Scorer mode direct segment tap: precise touch coordinate without artificial scatter or arcade offset
+                val nx = ((latestPos.x - center.x) / radius).coerceIn(-1.02f, 1.02f)
+                val ny = ((latestPos.y - center.y) / radius).coerceIn(-1.02f, 1.02f)
+                latestOnImpact(nx, ny)
+                return@awaitEachGesture
+            }
 
             val initialButtons = currentEvent.buttons
             val startedWithRightButton = initialButtons.isSecondaryPressed
@@ -428,13 +496,13 @@ fun DartboardCanvas(
                 center = center
             )
 
-            // 2. Outer cabinet surround + metallic bevel
+            // 2. Outer cabinet surround + sleek minimal metallic rim
             drawCircle(color = boardTheme.surroundColor, radius = boardRadius, center = center)
             drawCircle(
-                color = boardTheme.outerRimColor,
+                color = boardTheme.outerRimColor.copy(alpha = 0.72f),
                 radius = boardRadius,
                 center = center,
-                style = Stroke(width = boardRadius * 0.018f)
+                style = Stroke(width = (boardRadius * 0.011f).coerceAtLeast(1.2f))
             )
 
             // 3. All 20 wedges (single, double, treble rings)
@@ -477,7 +545,48 @@ fun DartboardCanvas(
             drawCircle(color = boardTheme.outerBull, radius = outerBullR, center = center)
             drawCircle(color = boardTheme.innerBull, radius = innerBullR, center = center)
 
-            // 5. Completed lines subtle emerald rim ticks
+            // 5. Minimal Pro Blade Wiring (drawn beneath active highlights so beds & targets pop cleanly)
+            val bladeWireWidth = (boardRadius * 0.0022f).coerceAtLeast(0.65f)
+            // Whisper-thin radial wedge dividers
+            for (i in 0 until 20) {
+                val boundaryDeg = DartboardGeometry.wedgeStartDegrees(i)
+                val rad = Math.toRadians(boundaryDeg.toDouble())
+                val start = Offset(
+                    x = center.x + (cos(rad) * outerBullR).toFloat(),
+                    y = center.y + (sin(rad) * outerBullR).toFloat()
+                )
+                val end = Offset(
+                    x = center.x + (cos(rad) * doubleOuterR).toFloat(),
+                    y = center.y + (sin(rad) * doubleOuterR).toFloat()
+                )
+                drawLine(
+                    color = boardTheme.spiderWire.copy(alpha = 0.16f),
+                    start = start,
+                    end = end,
+                    strokeWidth = bladeWireWidth * 0.85f
+                )
+            }
+            // Minimal concentric blade rings: crisp outer scoring boundary + subtle bull rings
+            drawCircle(
+                color = boardTheme.spiderWire.copy(alpha = 0.44f),
+                radius = doubleOuterR,
+                center = center,
+                style = Stroke(width = bladeWireWidth * 1.15f)
+            )
+            drawCircle(
+                color = boardTheme.spiderWire.copy(alpha = 0.34f),
+                radius = outerBullR,
+                center = center,
+                style = Stroke(width = bladeWireWidth)
+            )
+            drawCircle(
+                color = boardTheme.spiderWire.copy(alpha = 0.32f),
+                radius = innerBullR,
+                center = center,
+                style = Stroke(width = bladeWireWidth)
+            )
+
+            // 6. Completed lines subtle emerald rim ticks
             completedStages.forEach { record ->
                 listOf(record.stage.firstWedgeIndex, record.stage.secondWedgeIndex).forEach { wedgeIdx ->
                     val startA = DartboardGeometry.wedgeStartDegrees(wedgeIdx) + 3f
@@ -592,37 +701,7 @@ fun DartboardCanvas(
                 )
             }
 
-            // 7. Metallic Spider Wires
-            val wireWidth = (boardRadius * 0.0055f).coerceAtLeast(1.2f)
-            val ringRadii = listOf(innerBullR, outerBullR, trebleInnerR, trebleOuterR, doubleInnerR, doubleOuterR)
-            ringRadii.forEach { r ->
-                drawCircle(
-                    color = boardTheme.spiderWire.copy(alpha = 0.78f),
-                    radius = r,
-                    center = center,
-                    style = Stroke(width = wireWidth)
-                )
-            }
-            for (i in 0 until 20) {
-                val boundaryDeg = DartboardGeometry.wedgeStartDegrees(i)
-                val rad = Math.toRadians(boundaryDeg.toDouble())
-                val start = Offset(
-                    x = center.x + (cos(rad) * outerBullR).toFloat(),
-                    y = center.y + (sin(rad) * outerBullR).toFloat()
-                )
-                val end = Offset(
-                    x = center.x + (cos(rad) * doubleOuterR).toFloat(),
-                    y = center.y + (sin(rad) * doubleOuterR).toFloat()
-                )
-                drawLine(
-                    color = boardTheme.spiderWire.copy(alpha = 0.68f),
-                    start = start,
-                    end = end,
-                    strokeWidth = wireWidth
-                )
-            }
-
-            // 8. Number Ring Labels
+            // 7. Number Ring Labels
             val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textAlign = Paint.Align.CENTER
                 typeface = numberTypeface
@@ -693,16 +772,46 @@ fun DartboardCanvas(
                 if (dart.id == hiddenInFlightId) return@forEach
                 val px = center.x + dart.nx * boardRadius
                 val py = center.y + dart.ny * boardRadius
-                val pinColor = when {
-                    dart.matchedSlot != null -> EmeraldHit
-                    dart.wasAlreadyCleared -> boardTheme.beamGlow
-                    else -> activeFlightPrimary
+                val isRecentLanding = dart.id == lastLandedDartId && dartImpactRecoil.value > 0.005f
+                if (dart.bed is DartBed.RobinHood) {
+                    drawRobinHoodPin(
+                        anchorPosition = Offset(px, py),
+                        boardRadius = boardRadius,
+                        flightColor = activeFlightPrimary,
+                        accentColor = BrassGoldBright,
+                        recoil = if (isRecentLanding) dartImpactRecoil.value else 0f
+                    )
+                } else {
+                    val pinColor = when {
+                        dart.matchedSlot != null -> EmeraldHit
+                        dart.wasAlreadyCleared -> boardTheme.beamGlow
+                        else -> activeFlightPrimary
+                    }
+                    drawDartPin(
+                        position = Offset(px, py),
+                        boardRadius = boardRadius,
+                        flightColor = pinColor,
+                        accentColor = activeFlightSecondary,
+                        recoil = if (isRecentLanding) dartImpactRecoil.value else 0f
+                    )
                 }
-                drawDartPin(
-                    position = Offset(px, py),
+            }
+
+            // 10b. Robin Hood Splinter Sparks & Championship On-Board Callout Badge
+            val hoodPt = robinHoodPoint
+            if (hoodPt != null && robinHoodBurstProgress.value < 1f) {
+                drawRobinHoodBurstAndCallout(
+                    impactPos = Offset(
+                        x = center.x + hoodPt.x * boardRadius,
+                        y = center.y + hoodPt.y * boardRadius
+                    ),
+                    boardCenter = center,
                     boardRadius = boardRadius,
-                    flightColor = pinColor,
-                    accentColor = activeFlightSecondary
+                    progress = robinHoodBurstProgress.value,
+                    calloutText = robinHoodCalloutText,
+                    typeface = numberTypeface,
+                    accentColor = BrassGoldBright,
+                    secondaryColor = EmeraldHit
                 )
             }
 
@@ -823,13 +932,17 @@ fun DartboardCanvas(
                     x = center.x + currentThrow.nx * boardRadius,
                     y = center.y + currentThrow.ny * boardRadius
                 )
+                val flightT = dartFlightProgress.value
+                val wobbleDeg = sin(flightT * 5f * PI.toFloat()) * 8f * (1f - flightT)
                 drawFlyingDartTrajectory(
                     startPos = handReleasePos,
                     targetPos = targetPos,
-                    progress = dartFlightProgress.value,
+                    progress = flightT,
                     boardRadius = boardRadius,
                     character = selectedCharacter,
-                    dartStyle = dartStyle
+                    dartStyle = dartStyle,
+                    wobbleAngleDegrees = wobbleDeg,
+                    impactRecoil = dartImpactRecoil.value
                 )
             }
 
@@ -960,42 +1073,234 @@ private fun DrawScope.drawDartPin(
     position: Offset,
     boardRadius: Float,
     flightColor: Color,
-    accentColor: Color
+    accentColor: Color,
+    recoil: Float = 0f
 ) {
-    val shadowOffset = Offset(boardRadius * 0.018f, boardRadius * 0.026f)
-    val pinRadius = (boardRadius * 0.026f).coerceAtLeast(4f)
-    val wingSpan = pinRadius * 1.55f
+    val recoilAngle = if (recoil > 0f) sin(recoil * 4f * PI.toFloat()) * 4.5f * recoil else 0f
+    rotate(degrees = recoilAngle, pivot = position) {
+        val shadowOffset = Offset(boardRadius * 0.018f, boardRadius * 0.026f)
+        val pinRadius = (boardRadius * 0.026f).coerceAtLeast(4f)
+        val wingSpan = pinRadius * 1.55f
 
-    drawCircle(
-        color = Color.Black.copy(alpha = 0.50f),
-        radius = pinRadius * 1.15f,
-        center = position + shadowOffset
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.50f),
+            radius = pinRadius * 1.15f,
+            center = position + shadowOffset
+        )
+
+        val wingStroke = pinRadius * 0.48f
+        drawLine(
+            color = flightColor,
+            start = Offset(position.x - wingSpan, position.y - wingSpan),
+            end = Offset(position.x + wingSpan, position.y + wingSpan),
+            strokeWidth = wingStroke,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = flightColor,
+            start = Offset(position.x + wingSpan, position.y - wingSpan),
+            end = Offset(position.x - wingSpan, position.y + wingSpan),
+            strokeWidth = wingStroke,
+            cap = StrokeCap.Round
+        )
+
+        drawCircle(
+            color = OcheObsidian,
+            radius = pinRadius * 0.85f,
+            center = position
+        )
+        drawCircle(
+            color = accentColor,
+            radius = pinRadius * 0.52f,
+            center = position
+        )
+    }
+}
+
+/**
+ * Renders a Robin Hood dart impaled directly into the tail/shaft of the underlying dart:
+ * draws a golden split-collar halo at the stem joint, a tilted protruding metallic barrel,
+ * and an elevated rear flight cluster visibly piggybacking off the anchor dart.
+ */
+private fun DrawScope.drawRobinHoodPin(
+    anchorPosition: Offset,
+    boardRadius: Float,
+    flightColor: Color,
+    accentColor: Color,
+    recoil: Float = 0f
+) {
+    val recoilAngle = if (recoil > 0f) sin(recoil * 5f * PI.toFloat()) * 7f * recoil else 0f
+    rotate(degrees = recoilAngle, pivot = anchorPosition) {
+        val pinRadius = (boardRadius * 0.026f).coerceAtLeast(4f)
+        // Elevated 3D rear flight position protruding out from the first dart's hub
+        val rearOffset = Offset(boardRadius * 0.048f, boardRadius * 0.036f)
+        val rearCenter = anchorPosition + rearOffset
+
+        // Golden split-shaft ring marking the exact impalement point
+        drawCircle(
+            color = accentColor.copy(alpha = 0.88f),
+            radius = pinRadius * 1.32f,
+            center = anchorPosition,
+            style = Stroke(width = (boardRadius * 0.008f).coerceAtLeast(1.5f))
+        )
+
+        // Drop shadow for the piggybacking 2nd dart
+        drawLine(
+            color = Color.Black.copy(alpha = 0.48f),
+            start = anchorPosition + Offset(boardRadius * 0.012f, boardRadius * 0.018f),
+            end = rearCenter + Offset(boardRadius * 0.024f, boardRadius * 0.034f),
+            strokeWidth = pinRadius * 0.65f,
+            cap = StrokeCap.Round
+        )
+
+        // Protruding tungsten barrel & shaft jammed into the first dart's tail
+        drawLine(
+            color = ChalkWarm,
+            start = anchorPosition,
+            end = rearCenter,
+            strokeWidth = pinRadius * 0.56f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = accentColor,
+            start = anchorPosition,
+            end = Offset(
+                x = anchorPosition.x + rearOffset.x * 0.45f,
+                y = anchorPosition.y + rearOffset.y * 0.45f
+            ),
+            strokeWidth = pinRadius * 0.34f,
+            cap = StrokeCap.Round
+        )
+
+        // Piggybacking rear flights (slightly larger in perspective since closer to viewer)
+        val rearWingSpan = pinRadius * 1.72f
+        val wingStroke = pinRadius * 0.52f
+        rotate(degrees = 22f, pivot = rearCenter) {
+            drawLine(
+                color = accentColor,
+                start = Offset(rearCenter.x - rearWingSpan, rearCenter.y - rearWingSpan),
+                end = Offset(rearCenter.x + rearWingSpan, rearCenter.y + rearWingSpan),
+                strokeWidth = wingStroke,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = flightColor,
+                start = Offset(rearCenter.x + rearWingSpan, rearCenter.y - rearWingSpan),
+                end = Offset(rearCenter.x - rearWingSpan, rearCenter.y + rearWingSpan),
+                strokeWidth = wingStroke,
+                cap = StrokeCap.Round
+            )
+        }
+
+        drawCircle(
+            color = OcheObsidian,
+            radius = pinRadius * 0.88f,
+            center = rearCenter
+        )
+        drawCircle(
+            color = accentColor,
+            radius = pinRadius * 0.54f,
+            center = rearCenter
+        )
+    }
+}
+
+/**
+ * Draws the celebratory splinter-shard spark burst, dual shockwave rings, and floating
+ * championship callout pill above the impaled dart when a rare Robin Hood occurs.
+ */
+private fun DrawScope.drawRobinHoodBurstAndCallout(
+    impactPos: Offset,
+    boardCenter: Offset,
+    boardRadius: Float,
+    progress: Float,
+    calloutText: String,
+    typeface: Typeface,
+    accentColor: Color,
+    secondaryColor: Color
+) {
+    // 1. Expanding dual shockwave rings + radial flight-splinter sparks (0..0.55)
+    if (progress < 0.62f) {
+        val burstT = (progress / 0.62f).coerceIn(0f, 1f)
+        val ringAlpha = (1f - burstT).coerceIn(0f, 1f)
+        drawCircle(
+            color = accentColor.copy(alpha = ringAlpha * 0.90f),
+            radius = boardRadius * (0.04f + burstT * 0.19f),
+            center = impactPos,
+            style = Stroke(width = boardRadius * 0.016f * (1f - burstT * 0.55f))
+        )
+        drawCircle(
+            color = secondaryColor.copy(alpha = ringAlpha * 0.72f),
+            radius = boardRadius * (0.02f + burstT * 0.13f),
+            center = impactPos,
+            style = Stroke(width = boardRadius * 0.010f * (1f - burstT * 0.4f))
+        )
+
+        val shardCount = 8
+        for (i in 0 until shardCount) {
+            val angle = (i * (2.0 * PI / shardCount)) + 0.35
+            val startR = boardRadius * (0.025f + burstT * 0.09f)
+            val endR = boardRadius * (0.065f + burstT * 0.17f)
+            val shardStart = Offset(
+                x = impactPos.x + (cos(angle) * startR).toFloat(),
+                y = impactPos.y + (sin(angle) * startR).toFloat()
+            )
+            val shardEnd = Offset(
+                x = impactPos.x + (cos(angle) * endR).toFloat(),
+                y = impactPos.y + (sin(angle) * endR).toFloat()
+            )
+            drawLine(
+                color = (if (i % 2 == 0) accentColor else ChalkIvory).copy(alpha = ringAlpha * 0.92f),
+                start = shardStart,
+                end = shardEnd,
+                strokeWidth = (boardRadius * 0.011f * (1f - burstT * 0.4f)).coerceAtLeast(1.5f),
+                cap = StrokeCap.Round
+            )
+        }
+    }
+
+    // 2. Floating championship callout pill ("ROBIN HOOD! • 0 PTS")
+    val fadeIn = (progress / 0.12f).coerceIn(0f, 1f)
+    val fadeOut = ((1f - progress) / 0.24f).coerceIn(0f, 1f)
+    val badgeAlpha = (fadeIn * fadeOut).coerceIn(0f, 1f)
+    if (badgeAlpha <= 0.01f) return
+
+    val floatRise = boardRadius * (0.11f + progress * 0.10f)
+    val clampedX = impactPos.x.coerceIn(
+        boardCenter.x - boardRadius * 0.56f,
+        boardCenter.x + boardRadius * 0.56f
+    )
+    val clampedY = (impactPos.y - floatRise).coerceAtLeast(boardCenter.y - boardRadius * 0.86f)
+
+    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentColor.copy(alpha = badgeAlpha).toArgb()
+        textAlign = Paint.Align.CENTER
+        textSize = (boardRadius * 0.068f).coerceAtLeast(18f)
+        this.typeface = typeface
+        isFakeBoldText = true
+    }
+    val textWidth = textPaint.measureText(calloutText)
+    val padH = boardRadius * 0.055f
+    val pillW = textWidth + padH * 2f
+    val pillH = (boardRadius * 0.125f).coerceAtLeast(28f)
+    val topLeft = Offset(clampedX - pillW / 2f, clampedY - pillH / 2f)
+    val corner = androidx.compose.ui.geometry.CornerRadius(pillH / 2f, pillH / 2f)
+
+    drawRoundRect(
+        color = OcheObsidian.copy(alpha = 0.92f * badgeAlpha),
+        topLeft = topLeft,
+        size = Size(pillW, pillH),
+        cornerRadius = corner
+    )
+    drawRoundRect(
+        color = accentColor.copy(alpha = 0.95f * badgeAlpha),
+        topLeft = topLeft,
+        size = Size(pillW, pillH),
+        cornerRadius = corner,
+        style = Stroke(width = (boardRadius * 0.008f).coerceAtLeast(1.8f))
     )
 
-    val wingStroke = pinRadius * 0.48f
-    drawLine(
-        color = flightColor,
-        start = Offset(position.x - wingSpan, position.y - wingSpan),
-        end = Offset(position.x + wingSpan, position.y + wingSpan),
-        strokeWidth = wingStroke,
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = flightColor,
-        start = Offset(position.x + wingSpan, position.y - wingSpan),
-        end = Offset(position.x - wingSpan, position.y + wingSpan),
-        strokeWidth = wingStroke,
-        cap = StrokeCap.Round
-    )
-
-    drawCircle(
-        color = OcheObsidian,
-        radius = pinRadius * 0.85f,
-        center = position
-    )
-    drawCircle(
-        color = accentColor,
-        radius = pinRadius * 0.52f,
-        center = position
-    )
+    val metrics = textPaint.fontMetrics
+    val baselineY = clampedY - (metrics.ascent + metrics.descent) / 2f
+    drawContext.canvas.nativeCanvas.drawText(calloutText, clampedX, baselineY, textPaint)
 }

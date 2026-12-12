@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.HourglassDisabled
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Button
@@ -36,24 +37,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.game.GameUiState
 import com.example.game.HighScoreRepository
-import com.example.ui.theme.BrassGold
-import com.example.ui.theme.BrassGoldBright
-import com.example.ui.theme.BrassGoldDim
-import com.example.ui.theme.ChalkIvory
-import com.example.ui.theme.EmeraldHit
-import com.example.ui.theme.EmeraldHitDeep
-import com.example.ui.theme.OcheBorder
-import com.example.ui.theme.OcheElevated
-import com.example.ui.theme.OcheObsidian
-import com.example.ui.theme.OcheSlate
-import com.example.ui.theme.OcheSurface
-import com.example.ui.theme.PewterMuted
+import com.example.ui.theme.AppPalette
 
 @Composable
 fun VictoryOverlay(
@@ -65,6 +56,7 @@ fun VictoryOverlay(
     onOpenCosmetics: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val palette = state.settings.appPalette
     val bestStage = state.completedStages.minByOrNull { it.dartsTaken }
     val maxDartsInLine = (state.completedStages.maxOfOrNull { it.dartsTaken } ?: 3).coerceAtLeast(3)
 
@@ -77,8 +69,8 @@ fun VictoryOverlay(
                 .fillMaxWidth(0.92f)
                 .testTag("victory_dialog"),
             shape = MaterialTheme.shapes.extraLarge,
-            color = OcheSlate,
-            border = BorderStroke(1.5.dp, BrassGold)
+            color = palette.bgTop,
+            border = BorderStroke(1.5.dp, if (state.isTimeExpired) palette.missColor else palette.primaryAccent)
         ) {
             Column(
                 modifier = Modifier
@@ -88,28 +80,29 @@ fun VictoryOverlay(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = BrassGoldDim,
-                    border = BorderStroke(1.dp, BrassGold)
+                    color = if (state.isTimeExpired) palette.missDeep else palette.primaryDim,
+                    border = BorderStroke(1.dp, if (state.isTimeExpired) palette.missColor else palette.primaryAccent)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.EmojiEvents,
+                            imageVector = if (state.isTimeExpired) Icons.Rounded.HourglassDisabled else Icons.Rounded.EmojiEvents,
                             contentDescription = null,
-                            tint = BrassGoldBright,
+                            tint = if (state.isTimeExpired) palette.missColor else palette.primaryBright,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (state.isNewSessionBest) {
-                                stringResource(R.string.victory_new_best)
-                            } else {
-                                stringResource(R.string.victory_badge)
+                            text = when {
+                                state.isTimeExpired -> stringResource(R.string.victory_timed_out_badge)
+                                state.settings.isTimedMode -> stringResource(R.string.victory_timed_win_badge)
+                                state.isNewSessionBest -> stringResource(R.string.victory_new_best)
+                                else -> stringResource(R.string.victory_badge)
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = BrassGoldBright
+                            color = if (state.isTimeExpired) palette.missColor else palette.primaryBright
                         )
                     }
                 }
@@ -117,39 +110,67 @@ fun VictoryOverlay(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = stringResource(R.string.victory_title),
+                    text = if (state.isTimeExpired) {
+                        stringResource(R.string.victory_timed_out_title)
+                    } else {
+                        stringResource(R.string.victory_title)
+                    },
                     style = MaterialTheme.typography.displayMedium,
-                    color = ChalkIvory
+                    color = if (state.isTimeExpired) palette.missColor else palette.textPrimary
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Oche Mastery Grade & Clean 3-Dart Lines Pill
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = EmeraldHitDeep.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, EmeraldHit)
-                    ) {
-                        Text(
-                            text = state.masteryGrade.badgeTitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = EmeraldHit,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
+                if (state.isTimeExpired) {
                     Text(
                         text = stringResource(
-                            R.string.victory_clean_lines_summary,
-                            state.cleanThreeDartLinesCount
+                            R.string.victory_timed_out_desc,
+                            HighScoreRepository.formatDuration(state.settings.timeLimitSeconds),
+                            state.completedStages.size
                         ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BrassGoldBright
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textMuted,
+                        textAlign = TextAlign.Center
                     )
+                } else if (state.settings.isTimedMode) {
+                    Text(
+                        text = stringResource(
+                            R.string.victory_timed_win_desc,
+                            HighScoreRepository.formatDuration(state.remainingTimeSeconds)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.hitColor,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    // Oche Mastery Grade & Clean 3-Dart Lines Pill
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = palette.hitDeep.copy(alpha = 0.7f),
+                            border = BorderStroke(1.dp, palette.hitColor)
+                        ) {
+                            Text(
+                                text = state.masteryGrade.badgeTitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.hitColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                R.string.victory_clean_lines_summary,
+                                state.cleanThreeDartLinesCount
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.primaryBright
+                        )
+                    }
                 }
 
                 if (state.newlyUnlockedMilestones.isNotEmpty()) {
@@ -160,8 +181,8 @@ fun VictoryOverlay(
                             onOpenCosmetics()
                         },
                         shape = MaterialTheme.shapes.medium,
-                        color = BrassGoldDim.copy(alpha = 0.75f),
-                        border = BorderStroke(1.25.dp, BrassGoldBright),
+                        color = palette.primaryDim.copy(alpha = 0.75f),
+                        border = BorderStroke(1.25.dp, palette.primaryBright),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("victory_milestone_unlocked_banner")
@@ -174,12 +195,12 @@ fun VictoryOverlay(
                                 text = stringResource(R.string.victory_milestone_unlocked_title),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = BrassGoldBright
+                                color = palette.primaryBright
                             )
                             Text(
                                 text = state.newlyUnlockedMilestones.joinToString(" • "),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = ChalkIvory,
+                                color = palette.textPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -191,10 +212,10 @@ fun VictoryOverlay(
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = if (localWon) EmeraldHitDeep else com.example.ui.theme.CrimsonMissDeep,
+                        color = if (localWon) palette.hitDeep else palette.missDeep,
                         border = BorderStroke(
                             1.dp,
-                            if (localWon) EmeraldHit else com.example.ui.theme.CrimsonMiss
+                            if (localWon) palette.hitColor else palette.missColor
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -216,7 +237,7 @@ fun VictoryOverlay(
                                     )
                                 },
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (localWon) EmeraldHit else com.example.ui.theme.CrimsonMiss,
+                                color = if (localWon) palette.hitColor else palette.missColor,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
@@ -228,7 +249,7 @@ fun VictoryOverlay(
                                     versusBannerState.opponentCompletedLines
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ChalkIvory
+                                color = palette.textPrimary
                             )
                         }
                     }
@@ -243,13 +264,13 @@ fun VictoryOverlay(
                         Icon(
                             imageVector = Icons.Rounded.CloudDone,
                             contentDescription = null,
-                            tint = EmeraldHit,
+                            tint = palette.hitColor,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = stringResource(R.string.victory_global_synced),
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldHit
+                            color = palette.hitColor
                         )
                     }
                 }
@@ -268,7 +289,8 @@ fun VictoryOverlay(
                         VictoryStatTile(
                             label = stringResource(R.string.victory_total_darts),
                             value = "${state.totalDartsThrown}",
-                            accentColor = BrassGoldBright,
+                            accentColor = palette.primaryBright,
+                            palette = palette,
                             badgeText = if (state.newRecordFlags.isNewBestDarts) {
                                 stringResource(R.string.victory_new_best_darts)
                             } else {
@@ -277,10 +299,13 @@ fun VictoryOverlay(
                             modifier = Modifier.weight(1f)
                         )
                         VictoryStatTile(
-                            label = stringResource(R.string.victory_time),
+                            label = if (state.settings.isTimedMode && state.isTimeExpired) stringResource(R.string.stat_time_limit_label) else stringResource(R.string.victory_time),
                             value = HighScoreRepository.formatDuration(state.elapsedSeconds),
-                            accentColor = ChalkIvory,
-                            badgeText = if (state.newRecordFlags.isNewBestTime) {
+                            accentColor = if (state.isTimeExpired) palette.missColor else palette.textPrimary,
+                            palette = palette,
+                            badgeText = if (state.settings.isTimedMode && !state.isTimeExpired) {
+                                "+${HighScoreRepository.formatDuration(state.remainingTimeSeconds)} left"
+                            } else if (state.newRecordFlags.isNewBestTime) {
                                 stringResource(R.string.victory_new_best_time)
                             } else {
                                 null
@@ -295,7 +320,8 @@ fun VictoryOverlay(
                         VictoryStatTile(
                             label = stringResource(R.string.victory_best_streak),
                             value = "${state.bestRunHitStreak}",
-                            accentColor = EmeraldHit,
+                            accentColor = palette.hitColor,
+                            palette = palette,
                             badgeText = if (state.newRecordFlags.isNewBestStreak) {
                                 stringResource(R.string.victory_new_best_streak)
                             } else {
@@ -306,7 +332,8 @@ fun VictoryOverlay(
                         VictoryStatTile(
                             label = stringResource(R.string.victory_accuracy),
                             value = "${state.accuracyPercent}%",
-                            accentColor = ChalkIvory,
+                            accentColor = palette.textPrimary,
+                            palette = palette,
                             badgeText = bestStage?.let { "${stringResource(R.string.victory_best_line)}: ${it.dartsTaken}d" },
                             modifier = Modifier.weight(1f)
                         )
@@ -318,7 +345,17 @@ fun VictoryOverlay(
                     Text(
                         text = stringResource(R.string.victory_dropped_summary, state.totalDroppedDarts),
                         style = MaterialTheme.typography.labelSmall,
-                        color = com.example.ui.theme.CrimsonMiss
+                        color = palette.missColor
+                    )
+                }
+
+                if (state.totalRobinHoods > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.victory_robin_hood_summary, state.totalRobinHoods),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.primaryBright
                     )
                 }
 
@@ -329,14 +366,14 @@ fun VictoryOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.medium)
-                        .background(OcheSurface)
+                        .background(palette.surface)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.victory_breakdown_title),
                         style = MaterialTheme.typography.labelMedium,
-                        color = PewterMuted
+                        color = palette.textMuted
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     state.completedStages.forEach { record ->
@@ -351,7 +388,7 @@ fun VictoryOverlay(
                             Text(
                                 text = record.stage.compactPairLabel(state.settings.targetRing),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ChalkIvory,
+                                color = palette.textPrimary,
                                 modifier = Modifier.width(62.dp)
                             )
                             Box(
@@ -359,20 +396,20 @@ fun VictoryOverlay(
                                     .weight(1f)
                                     .height(12.dp)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(OcheElevated)
+                                    .background(palette.surfaceElevated)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(ratio)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isThreeDartClear) EmeraldHit else BrassGold)
+                                        .background(if (isThreeDartClear) palette.hitColor else palette.primaryAccent)
                                 )
                             }
                             Text(
                                 text = "${record.dartsTaken}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isThreeDartClear) EmeraldHit else BrassGoldBright,
+                                color = if (isThreeDartClear) palette.hitColor else palette.primaryBright,
                                 modifier = Modifier.width(24.dp)
                             )
                         }
@@ -398,8 +435,8 @@ fun VictoryOverlay(
                         .heightIn(min = 44.dp)
                         .testTag("victory_share_scorecard_button"),
                     shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, EmeraldHit.copy(alpha = 0.8f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldHit)
+                    border = BorderStroke(1.dp, palette.hitColor.copy(alpha = 0.8f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.hitColor)
                 ) {
                     Text(
                         text = stringResource(R.string.victory_share_scorecard_cta),
@@ -424,8 +461,8 @@ fun VictoryOverlay(
                             .heightIn(min = 48.dp)
                             .testTag("victory_records_button"),
                         shape = MaterialTheme.shapes.medium,
-                        border = BorderStroke(1.dp, BrassGold.copy(alpha = 0.7f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BrassGoldBright)
+                        border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.primaryBright)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Public,
@@ -449,8 +486,8 @@ fun VictoryOverlay(
                             .testTag("victory_play_again_button"),
                         shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = BrassGold,
-                            contentColor = OcheObsidian
+                            containerColor = palette.primaryAccent,
+                            contentColor = palette.bgBottom
                         )
                     ) {
                         Icon(
@@ -460,7 +497,7 @@ fun VictoryOverlay(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.victory_play_again),
+                            text = stringResource(if (state.isTimeExpired) R.string.action_try_again else R.string.victory_play_again),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -476,14 +513,15 @@ private fun VictoryStatTile(
     label: String,
     value: String,
     accentColor: androidx.compose.ui.graphics.Color,
+    palette: AppPalette,
     badgeText: String? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = OcheSurface,
-        border = BorderStroke(1.dp, OcheBorder)
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -497,14 +535,14 @@ private fun VictoryStatTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = PewterMuted
+                color = palette.textMuted
             )
             if (badgeText != null) {
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = badgeText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = BrassGoldBright
+                    color = palette.primaryBright
                 )
             }
         }

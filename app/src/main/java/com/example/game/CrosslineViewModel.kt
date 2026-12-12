@@ -10,6 +10,7 @@ import com.example.billing.BillingUiState
 import com.example.billing.PlayBillingManager
 import com.example.pubteam.PubTeamPass
 import com.example.pubteam.PubTeamPassRepository
+import com.example.ui.theme.AppPalette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         val totalDartsThrown: Int,
         val totalTargetHits: Int,
         val totalDroppedDarts: Int,
+        val totalRobinHoods: Int,
         val currentVisitDarts: List<ThrownDart>,
         val visitNumber: Int,
         val completedStages: List<CompletedStageRecord>,
@@ -120,6 +122,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                             totalDartsThrown = 0,
                             totalTargetHits = 0,
                             totalDroppedDarts = 0,
+                            totalRobinHoods = 0,
                             currentVisitDarts = emptyList(),
                             visitNumber = 1,
                             completedStages = emptyList(),
@@ -154,6 +157,9 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         billing: BillingUiState,
         records: HighScoreRecords
     ): GameSettings {
+        if (GameUiState.UNLOCK_ALL_FEATURES_IN_EDIT_MODE) {
+            return settings
+        }
         val targetRing = if (billing.isProUnlocked) settings.targetRing else TargetRing.DOUBLES
         val selectedCharacter = if (!billing.isProUnlocked && settings.selectedCharacter.requiresPro) {
             ThrowCharacter.MAYA
@@ -343,6 +349,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 totalDartsThrown = 0,
                 totalTargetHits = 0,
                 totalDroppedDarts = 0,
+                totalRobinHoods = 0,
                 currentVisitDarts = emptyList(),
                 visitNumber = 1,
                 completedStages = emptyList(),
@@ -399,6 +406,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 totalDartsThrown = 0,
                 totalTargetHits = 0,
                 totalDroppedDarts = 0,
+                totalRobinHoods = 0,
                 currentVisitDarts = emptyList(),
                 visitNumber = 1,
                 completedStages = emptyList(),
@@ -504,6 +512,21 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { settingsRepository.updateThrowOrderRule(rule) }
     }
 
+    fun setTimedMode(enabled: Boolean) {
+        if (_uiState.value.settings.isTimedMode == enabled) return
+        _uiState.update { it.copy(settings = it.settings.copy(isTimedMode = enabled)) }
+        viewModelScope.launch { settingsRepository.updateTimedMode(enabled) }
+        onRestartGame()
+    }
+
+    fun setTimeLimitSeconds(seconds: Long) {
+        val clamped = seconds.coerceIn(30L, 600L)
+        if (_uiState.value.settings.timeLimitSeconds == clamped) return
+        _uiState.update { it.copy(settings = it.settings.copy(timeLimitSeconds = clamped)) }
+        viewModelScope.launch { settingsRepository.updateTimeLimitSeconds(clamped) }
+        onRestartGame()
+    }
+
     fun setSoundEffectsEnabled(enabled: Boolean) {
         soundManager.setEnabled(enabled)
         if (enabled) {
@@ -572,6 +595,19 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { settingsRepository.updateDartStyle(style) }
     }
 
+    fun setAppPalette(palette: AppPalette) {
+        if (_uiState.value.settings.appPalette != palette) {
+            soundManager.playCosmeticEquip()
+        }
+        _uiState.update { it.copy(settings = it.settings.copy(appPalette = palette)) }
+        viewModelScope.launch { settingsRepository.updateAppPalette(palette) }
+    }
+
+    fun cycleNextPalette() {
+        val next = _uiState.value.settings.appPalette.next()
+        setAppPalette(next)
+    }
+
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
@@ -580,10 +616,13 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         soundManager.release()
     }
 
+    private var lastWarnedRemainingSecond: Long? = null
+
     private fun startTimerIfNeeded() {
         if (runStartTimeMillis != null) return
         val start = System.currentTimeMillis()
         runStartTimeMillis = start
+        lastWarnedRemainingSecond = null
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (isActive) {
@@ -591,7 +630,37 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 val currentStart = runStartTimeMillis ?: break
                 if (_uiState.value.isGameComplete) break
                 val secs = ((System.currentTimeMillis() - currentStart) / 1000L).coerceAtLeast(0L)
-                _uiState.update { it.copy(elapsedSeconds = secs) }
+                val isTimed = _uiState.value.settings.isTimedMode
+                val limit = _uiState.value.settings.timeLimitSeconds
+
+                if (isTimed && secs >= limit) {
+                    val completedCount = _uiState.value.completedStages.size
+                    _uiState.update { current ->
+                        if (current.isGameComplete) current else {
+                            current.copy(
+                                elapsedSeconds = limit,
+                                isGameComplete = true,
+                                isTimeExpired = true,
+                                showVictoryDialog = true,
+                                lastFeedback = FeedbackEvent.TimeExpired(
+                                    stagesCompleted = completedCount,
+                                    timeLimitSeconds = limit
+                                )
+                            )
+                        }
+                    }
+                    soundManager.playTimeExpired()
+                    break
+                } else {
+                    if (isTimed) {
+                        val remaining = limit - secs
+                        if (remaining in 1L..5L && remaining != lastWarnedRemainingSecond) {
+                            lastWarnedRemainingSecond = remaining
+                            soundManager.playTimeWarning()
+                        }
+                    }
+                    _uiState.update { it.copy(elapsedSeconds = secs) }
+                }
             }
         }
     }
@@ -612,12 +681,13 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         timerJob?.cancel()
         timerJob = null
         runStartTimeMillis = null
+        lastWarnedRemainingSecond = null
     }
 
     /** Called when user taps one of the 3 target buttons (D11/T11, BULL, D6/T6) in Scorer mode. */
     fun onTargetButtonTapped(slot: TargetSlot) {
         val state = _uiState.value
-        if (state.isGameComplete) return
+        if (state.isGameComplete || state.isTimeExpired) return
         val required = state.activeRequiredSlot
         if (required != null && slot != required) return
         val stage = state.activeStage
@@ -642,7 +712,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
     /** Called when user taps the MISS button in Scorer mode. */
     fun onMissButtonTapped() {
         val state = _uiState.value
-        if (state.isGameComplete) return
+        if (state.isGameComplete || state.isTimeExpired) return
         val (nx, ny) = DartboardGeometry.missCoordinate(state.activeStage, nextDartId)
         recordDart(bed = DartBed.Miss, nx = nx, ny = ny)
     }
@@ -650,7 +720,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
     /** Called when user taps directly on the board (Scorer) or releases a throw (Throw Arcade). */
     fun onBoardImpact(nx: Float, ny: Float) {
         val state = _uiState.value
-        if (state.isGameComplete) return
+        if (state.isGameComplete || state.isTimeExpired) return
         val bed = DartboardGeometry.evaluateHit(nx, ny)
         recordDart(bed = bed, nx = nx, ny = ny)
     }
@@ -694,6 +764,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 totalDartsThrown = prev.totalDartsThrown,
                 totalTargetHits = prev.totalTargetHits,
                 totalDroppedDarts = prev.totalDroppedDarts,
+                totalRobinHoods = prev.totalRobinHoods,
                 currentVisitDarts = prev.currentVisitDarts,
                 visitNumber = prev.visitNumber,
                 completedStages = prev.completedStages,
@@ -730,6 +801,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 totalDartsThrown = 0,
                 totalTargetHits = 0,
                 totalDroppedDarts = 0,
+                totalRobinHoods = 0,
                 currentVisitDarts = emptyList(),
                 visitNumber = 1,
                 completedStages = emptyList(),
@@ -739,6 +811,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 currentCleanLineStreak = 0,
                 bestRunCleanLineStreak = 0,
                 isGameComplete = false,
+                isTimeExpired = false,
                 showVictoryDialog = false,
                 newRecordFlags = NewRecordFlags(),
                 canUndo = false,
@@ -761,6 +834,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun recordDart(bed: DartBed, nx: Float, ny: Float) {
         val state = _uiState.value
+        if (state.isGameComplete || state.isTimeExpired) return
         pushSnapshot(state)
         startTimerIfNeeded()
 
@@ -830,6 +904,82 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
             }
             scheduleDartImpactSound(
                 didDrop = true,
+                didRobinHood = false,
+                stageFinished = false,
+                isGameWon = false,
+                matchedSlot = null,
+                wasBoardMiss = false,
+                hitStreak = 0,
+                milestoneAchieved = false
+            )
+            return
+        }
+
+        // Rare Robin Hood check: did this dart land dead-on a dart already stuck in the board this visit?
+        val robinHoodAnchor = DartboardGeometry.findRobinHoodAnchor(
+            nx = nx,
+            ny = ny,
+            existingVisitDarts = baseVisitDarts
+        )
+        val didRobinHood = DartboardGeometry.shouldTriggerRobinHood(
+            anchorDart = robinHoodAnchor,
+            roll0To99 = Random.nextInt(100)
+        )
+        if (didRobinHood && robinHoodAnchor != null) {
+            val dartId = nextDartId++
+            // Snap onto the anchor dart's shaft so the 2nd dart visually splits its tail
+            val hoodNx = robinHoodAnchor.nx
+            val hoodNy = robinHoodAnchor.ny
+            val robinHoodDart = ThrownDart(
+                id = dartId,
+                bed = DartBed.RobinHood,
+                nx = hoodNx,
+                ny = hoodNy,
+                matchedSlot = null,
+                wasAlreadyCleared = false,
+                stageIndexAtThrow = state.currentStageIndex
+            )
+            val anchorBedLabel = if (robinHoodAnchor.bed is DartBed.Miss) null else robinHoodAnchor.bed.shortLabel
+            val nextOrderedSlot = if (requiredSlot != null) {
+                TargetSlot.nextOrderedSlotAfter(requiredSlot, state.clearedSlotsOnCurrentStage)
+            } else {
+                state.orderedTargetSlot
+            }
+            val nextNonce = state.feedbackNonce + 1
+            _uiState.update {
+                it.copy(
+                    orderedTargetSlot = nextOrderedSlot,
+                    dartsOnCurrentStage = state.dartsOnCurrentStage + 1,
+                    totalDartsThrown = state.totalDartsThrown + 1,
+                    totalRobinHoods = state.totalRobinHoods + 1,
+                    currentVisitDarts = baseVisitDarts + robinHoodDart,
+                    visitNumber = updatedVisitNumber,
+                    currentHitStreak = 0,
+                    canUndo = undoStack.isNotEmpty(),
+                    lastFeedback = FeedbackEvent.RobinHood(
+                        anchorBedLabel = anchorBedLabel,
+                        remainingLabels = state.remainingLabelsSummary(),
+                        missedTargetLabel = requiredSlot?.let { slot -> state.labelForSlot(slot) },
+                        nextOrderedTargetLabel = if (requiredSlot != null) {
+                            state.labelForSlot(nextOrderedSlot)
+                        } else {
+                            null
+                        }
+                    ),
+                    lastThrowVisual = ThrowVisualEvent(
+                        nonce = nextNonce,
+                        dartId = dartId,
+                        nx = hoodNx,
+                        ny = hoodNy,
+                        wasDropped = false,
+                        wasRobinHood = true
+                    ),
+                    feedbackNonce = nextNonce
+                )
+            }
+            scheduleDartImpactSound(
+                didDrop = false,
+                didRobinHood = true,
                 stageFinished = false,
                 isGameWon = false,
                 matchedSlot = null,
@@ -985,7 +1135,14 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                         newRecordFlags = recordFlags,
                         newlyUnlockedMilestones = newlyUnlocked,
                         canUndo = undoStack.isNotEmpty(),
-                        lastFeedback = FeedbackEvent.GameWon,
+                        lastFeedback = if (state.settings.isTimedMode) {
+                            FeedbackEvent.TimedCleared(
+                                remainingSeconds = maxOf(0L, state.settings.timeLimitSeconds - finalTimeSeconds),
+                                totalDarts = newTotalDarts
+                            )
+                        } else {
+                            FeedbackEvent.GameWon
+                        },
                         lastThrowVisual = throwVisual,
                         feedbackNonce = nextNonce
                     )
@@ -1081,6 +1238,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
         scheduleDartImpactSound(
             didDrop = false,
+            didRobinHood = false,
             stageFinished = stageFinished,
             isGameWon = stageFinished && state.currentStageIndex >= state.stages.lastIndex,
             matchedSlot = if (isNewHit) matchingSlot else null,
@@ -1092,6 +1250,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun scheduleDartImpactSound(
         didDrop: Boolean,
+        didRobinHood: Boolean,
         stageFinished: Boolean,
         isGameWon: Boolean,
         matchedSlot: TargetSlot?,
@@ -1103,6 +1262,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
             delay(DART_IMPACT_DELAY_MS)
             when {
                 didDrop -> soundManager.playDartDrop()
+                didRobinHood -> soundManager.playRobinHood()
                 isGameWon -> {
                     soundManager.playDartThwack()
                     delay(FANFARE_AFTER_THWACK_DELAY_MS)
@@ -1180,6 +1340,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 totalDartsThrown = state.totalDartsThrown,
                 totalTargetHits = state.totalTargetHits,
                 totalDroppedDarts = state.totalDroppedDarts,
+                totalRobinHoods = state.totalRobinHoods,
                 currentVisitDarts = state.currentVisitDarts,
                 visitNumber = state.visitNumber,
                 completedStages = state.completedStages,
