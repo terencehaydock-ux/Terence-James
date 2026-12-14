@@ -306,6 +306,100 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public darts player profile keyed by Firebase Auth UID. Stores customizable darts nickname, throwing character, home pub/oche, location, dart setup, and bio with no private PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this profile (matches document ID)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public darts nickname or display name (1-40 characters)."
+        },
+        "characterId": {
+          "type": "string",
+          "enum": ["MAYA", "ARTHUR", "DEVON", "CHROME_9"],
+          "description": "Equipped throwing character avatar."
+        },
+        "homePub": {
+          "type": "string",
+          "description": "Player's home pub, darts club, or home oche name (0-60 characters)."
+        },
+        "location": {
+          "type": "string",
+          "description": "Player's town, city, or country (0-50 characters)."
+        },
+        "dartSetup": {
+          "type": "string",
+          "description": "Preferred dart weight and setup, e.g. 23g Tungsten (0-60 characters)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short player bio or practice goal (0-180 characters)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Public visibility marker allowing signed-in competitors to inspect profiles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the profile is created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the profile is last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "characterId",
+        "homePub",
+        "location",
+        "dartSetup",
+        "bio",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendConnection": {
+      "title": "FriendConnection",
+      "description": "A player's saved Crossline Darts friend connection stored under /users/{userId}/friends/{friendId} for comparing circuit completion times on the Friends Leaderboard.",
+      "type": "object",
+      "properties": {
+        "friendUserId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the added friend (matches {friendId} and cannot equal {userId})."
+        },
+        "friendDisplayName": {
+          "type": "string",
+          "description": "Cached public darts nickname of the friend (1-40 characters)."
+        },
+        "friendCharacterId": {
+          "type": "string",
+          "enum": ["MAYA", "ARTHUR", "DEVON", "CHROME_9"],
+          "description": "Cached throwing character avatar of the friend."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when the friend was added."
+        }
+      },
+      "required": [
+        "friendUserId",
+        "friendDisplayName",
+        "friendCharacterId",
+        "addedAt"
+      ]
     }
   },
   "firestore": {
@@ -326,6 +420,18 @@
         "$ref": "#/entities/PubTeamPass"
       },
       "description": "Registered 10-player pub darts team license passes keyed by 8-character invite code."
+    },
+    "/player_profiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Public darts player profiles keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": {
+        "$ref": "#/entities/FriendConnection"
+      },
+      "description": "Owner-isolated subcollection of saved Crossline Darts friends for the Friends Leaderboard."
     }
   }
 }

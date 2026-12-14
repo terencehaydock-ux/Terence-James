@@ -136,4 +136,15 @@ class SettingsRepository(private val context: Context) {
             it[Keys.PUB_TEAM_NAME] = pubName.trim()
         }
     }
+
+    suspend fun applyDailyChallengeRules(spec: DailyChallengeSpec) {
+        context.settingsDataStore.edit {
+            it[Keys.TARGET_RING] = spec.targetRing.name
+            it[Keys.SWEEP_DIRECTION] = spec.sweepDirection.name
+            it[Keys.BULL_RULE] = spec.bullRule.name
+            it[Keys.THROW_ORDER_RULE] = spec.throwOrderRule.name
+            it[Keys.IS_TIMED_MODE] = spec.isTimedMode
+            it[Keys.TIME_LIMIT_SECONDS] = spec.timeLimitSeconds
+        }
+    }
 }

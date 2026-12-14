@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.HourglassDisabled
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Button
@@ -170,6 +171,45 @@ fun VictoryOverlay(
                             style = MaterialTheme.typography.labelSmall,
                             color = palette.primaryBright
                         )
+                    }
+                }
+
+                if (!state.isTimeExpired) {
+                    val activeStreak = state.dailyProgress.effectiveCurrentStreak(state.dailyChallenge.dayEpoch)
+                    if (state.justClearedDailyChallenge || activeStreak > 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (state.justClearedDailyChallenge) palette.hitDeep.copy(alpha = 0.8f) else palette.primaryDim.copy(alpha = 0.7f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (state.justClearedDailyChallenge) palette.hitColor else palette.primaryBright
+                            ),
+                            modifier = Modifier.testTag("victory_daily_streak_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocalFireDepartment,
+                                    contentDescription = null,
+                                    tint = if (state.justClearedDailyChallenge) palette.hitColor else palette.primaryBright,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = if (state.justClearedDailyChallenge) {
+                                        stringResource(R.string.victory_daily_cleared_badge, activeStreak.coerceAtLeast(1))
+                                    } else {
+                                        stringResource(R.string.victory_practice_streak_badge, activeStreak)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (state.justClearedDailyChallenge) palette.hitColor else palette.primaryBright
+                                )
+                            }
+                        }
                     }
                 }
 

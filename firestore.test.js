@@ -522,3 +522,266 @@ test("PubTeamPass 10-seat license flow: captain registers pub, team member claim
   );
 });
 
+test("PlayerProfile rules: owner creates/updates/deletes, other players read public profile, rejects unauth & cross-user writes & invalid bounds", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = new Date(Date.now() - 10000);
+
+  const validProfile = {
+    userId: ALICE_UID,
+    displayName: "Alice 'Bullseye'",
+    characterId: "MAYA",
+    homePub: "The Red Lion, Manchester",
+    location: "Manchester, UK",
+    dartSetup: "23g Tungsten • Medium Stems",
+    bio: "Chasing a sub-60s Doubles Crossline circuit!",
+    visibility: "PUBLIC",
+    createdAt: created,
+    updatedAt: created,
+  };
+
+  // Unauthenticated cannot read or write profiles
+  await assertFails(unauthDb.collection("player_profiles").doc(ALICE_UID).get());
+  await assertFails(
+    unauthDb.collection("player_profiles").doc(ALICE_UID).set(validProfile)
+  );
+
+  // Owner can check existence of own non-existent profile, then create it
+  await assertSucceeds(aliceDb.collection("player_profiles").doc(ALICE_UID).get());
+  await assertSucceeds(
+    aliceDb.collection("player_profiles").doc(ALICE_UID).set(validProfile)
+  );
+
+  // Another signed-in player can inspect Alice's public profile (or check a competitor who hasn't created one yet), and filtered PUBLIC list succeeds
+  await assertSucceeds(bobDb.collection("player_profiles").doc(ALICE_UID).get());
+  await assertSucceeds(bobDb.collection("player_profiles").doc(EVE_UID).get());
+  await assertSucceeds(
+    bobDb.collection("player_profiles").where("visibility", "==", "PUBLIC").limit(20).get()
+  );
+  // Unfiltered list query must fail
+  await assertFails(bobDb.collection("player_profiles").get());
+
+  // Owner partial update succeeds
+  await assertSucceeds(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        displayName: "Alice '180' Crossline",
+        characterId: "CHROME_9",
+        homePub: "The Crown & Anchor",
+        dartSetup: "24g Winmau Blackout",
+        updatedAt: new Date(Date.now() - 1000),
+      })
+  );
+
+  // Cross-user update and delete rejected
+  await assertFails(
+    bobDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        displayName: "Hijacked",
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+  await assertFails(bobDb.collection("player_profiles").doc(ALICE_UID).delete());
+
+  // Cannot create profile under another UID
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(BOB_UID)
+      .set({ ...validProfile, userId: BOB_UID })
+  );
+
+  // Rejects immutable createdAt mutation, ghost fields, oversized bio, and future timestamps
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        createdAt: new Date(Date.now() - 500),
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        bio: "X".repeat(181),
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        isAdmin: true,
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        updatedAt: new Date(Date.now() + 60000),
+      })
+  );
+
+  // Owner can delete their own profile
+  await assertSucceeds(aliceDb.collection("player_profiles").doc(ALICE_UID).delete());
+});
+
+test("Friends subcollection rules: owner adds/lists/updates/removes friends, rejects unauth, self-friend, cross-user access, ghost fields & future timestamps", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const addedAt = new Date(Date.now() - 5000);
+
+  const validFriendPayload = {
+    friendUserId: BOB_UID,
+    friendDisplayName: "Bob 'Double Top'",
+    friendCharacterId: "DEVON",
+    addedAt,
+  };
+
+  // Unauthenticated denied
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("friends").get()
+  );
+  await assertFails(
+    unauthDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(BOB_UID)
+      .set(validFriendPayload)
+  );
+
+  // Owner can list empty friends subcollection
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("friends").limit(100).get()
+  );
+
+  // Cannot add self as friend
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(ALICE_UID)
+      .set({
+        friendUserId: ALICE_UID,
+        friendDisplayName: "Alice Self",
+        friendCharacterId: "MAYA",
+        addedAt,
+      })
+  );
+
+  // Owner adds Bob as friend
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(BOB_UID)
+      .set(validFriendPayload)
+  );
+
+  // Owner can get & list their friends
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("friends").get()
+  );
+
+  // Cross-user (Bob) cannot read, list, write, or delete Alice's friends
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("friends").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).get()
+  );
+  await assertFails(
+    bobDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(EVE_UID)
+      .set({
+        friendUserId: EVE_UID,
+        friendDisplayName: "Eve",
+        friendCharacterId: "ARTHUR",
+        addedAt,
+      })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete()
+  );
+
+  // Owner can refresh cached display name & character
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(BOB_UID)
+      .update({
+        friendDisplayName: "Bob '180' King",
+        friendCharacterId: "CHROME_9",
+      })
+  );
+
+  // Rejects immutable addedAt mutation, ghost fields, and future timestamp on create
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(BOB_UID)
+      .update({
+        addedAt: new Date(Date.now() - 1000),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(EVE_UID)
+      .set({
+        friendUserId: EVE_UID,
+        friendDisplayName: "Eve",
+        friendCharacterId: "MAYA",
+        addedAt,
+        isAdmin: true,
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("friends")
+      .doc(EVE_UID)
+      .set({
+        friendUserId: EVE_UID,
+        friendDisplayName: "Eve",
+        friendCharacterId: "MAYA",
+        addedAt: new Date(Date.now() + 60000),
+      })
+  );
+
+  // Owner can remove Bob from friends
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete()
+  );
+});
+
+
+

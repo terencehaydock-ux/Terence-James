@@ -92,6 +92,8 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+private const val BOARD_RADIUS_FRACTION = 0.484f
+
 @Composable
 fun DartboardCanvas(
     activeStage: CrosslineStage,
@@ -332,7 +334,7 @@ fun DartboardCanvas(
             if (latestIsComplete) return@awaitEachGesture
 
             val center = Offset(size.width / 2f, size.height / 2f)
-            val radius = min(size.width, size.height) * 0.465f
+            val radius = min(size.width, size.height) * BOARD_RADIUS_FRACTION
             if (radius <= 0f) return@awaitEachGesture
 
             if (playMode == PlayMode.SCORER) {
@@ -472,7 +474,7 @@ fun DartboardCanvas(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val boardRadius = min(size.width, size.height) * 0.465f
+                val boardRadius = min(size.width, size.height) * BOARD_RADIUS_FRACTION
 
             val doubleOuterR = boardRadius * DartboardGeometry.DOUBLE_OUTER_RADIUS
             val doubleInnerR = boardRadius * DartboardGeometry.DOUBLE_INNER_RADIUS

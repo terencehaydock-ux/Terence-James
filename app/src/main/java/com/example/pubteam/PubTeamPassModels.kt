@@ -39,6 +39,7 @@ data class PubTeamPass(
         const val PUB_10_PACK_PRICE_GBP = 15.92 // 8 * £1.99 = £15.92 (10 downloads for the price of 8)
         const val PUB_10_PACK_SAVINGS_GBP = 3.98 // 2 free downloads (£3.98 saved / 20% off)
         const val DEFAULT_APP_PACKAGE = "com.aistudio.crosslinedarts.kxpqzm"
+        const val OFFICIAL_WEBSITE_URL = "https://crosslinedarts.co.uk"
 
         private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         private val PASS_CODE_REGEX = Regex("^[A-Z0-9]{8}$")
@@ -63,7 +64,7 @@ data class PubTeamPass(
 
         /**
          * Extracts a normalized 8-character uppercase pass code from either a raw code,
-         * a deep link (`https://crosslinedarts.app/pub-team?code=PUB7K9M2`),
+         * a deep link (`https://crosslinedarts.co.uk/pub-team?code=PUB7K9M2`),
          * a custom scheme (`crosslinedarts://pub-team?code=PUB7K9M2`),
          * or a Google Play Store referrer link.
          */
@@ -81,7 +82,7 @@ data class PubTeamPass(
 
         fun buildAppDeepLink(passCode: String): String {
             val clean = passCode.trim().uppercase()
-            return "https://crosslinedarts.app/pub-team?code=$clean"
+            return "$OFFICIAL_WEBSITE_URL/pub-team?code=$clean"
         }
 
         fun buildPlayStoreDownloadLink(

@@ -23,10 +23,12 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.LocalBar
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,13 +54,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.competition.FriendsUiState
+import com.example.competition.FriendsViewModel
 import com.example.competition.GlobalLeaderboardViewModel
 import com.example.game.CompletedRunEntry
 import com.example.game.HighScoreRecords
 import com.example.game.HighScoreRepository
 import com.example.game.TargetRing
 import com.example.game.ThrowCharacter
+import com.example.practice.RecordedCircuitAttempt
+import com.example.profile.PlayerProfileViewModel
+import com.example.ui.theme.AppPalette
 import com.example.ui.theme.BrassGold
 import com.example.ui.theme.BrassGoldBright
 import com.example.ui.theme.BrassGoldDim
@@ -75,6 +83,8 @@ import com.example.ui.theme.PewterMuted
 
 enum class RecordsScope {
     GLOBAL,
+    PUBS,
+    FRIENDS,
     PERSONAL
 }
 
@@ -88,6 +98,14 @@ fun HighScoresSheet(
     activeHitStreak: Int,
     activeRunInProgress: Boolean,
     leaderboardViewModel: GlobalLeaderboardViewModel?,
+    friendsViewModel: FriendsViewModel? = null,
+    profileViewModel: PlayerProfileViewModel? = null,
+    savedPubName: String = "",
+    palette: AppPalette = AppPalette.CLASSIC_BRASS,
+    lastRecordedAttempt: RecordedCircuitAttempt? = null,
+    onOpenMyProfile: () -> Unit = {},
+    onOpenPubTeamPack: () -> Unit = {},
+    onOpenLiveCamera: () -> Unit = {},
     onSignOutCompetition: () -> Unit,
     onClearAllRecords: () -> Unit,
     onDismiss: () -> Unit
@@ -97,6 +115,8 @@ fun HighScoresSheet(
     var selectedRing by remember(initialRing) { mutableStateOf(initialRing) }
     var confirmResetArmed by remember { mutableStateOf(false) }
 
+    val friendsUiState = friendsViewModel?.friendsState?.collectAsStateWithLifecycle()?.value
+    val friendCount = (friendsUiState as? FriendsUiState.Ready)?.friends?.size ?: 0
     val modeRecords = records.forRing(selectedRing)
     val hasAnySavedRecords = records.doubles.gamesCompleted > 0 ||
         records.doubles.bestHitStreak > 0 ||
@@ -160,7 +180,7 @@ fun HighScoresSheet(
                 }
             }
 
-            // Global Competition | Personal Records Switcher
+            // Global | Pubs | Friends | Local Switcher
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(50),
@@ -171,7 +191,7 @@ fun HighScoresSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     RecordsScopeTab(
                         icon = Icons.Rounded.Public,
@@ -182,11 +202,31 @@ fun HighScoresSheet(
                         onClick = { selectedScope = RecordsScope.GLOBAL }
                     )
                     RecordsScopeTab(
+                        icon = Icons.Rounded.LocalBar,
+                        label = stringResource(R.string.records_scope_pubs),
+                        selected = selectedScope == RecordsScope.PUBS,
+                        testTag = "records_scope_pubs_tab",
+                        modifier = Modifier.weight(0.95f),
+                        onClick = { selectedScope = RecordsScope.PUBS }
+                    )
+                    RecordsScopeTab(
+                        icon = Icons.Rounded.Group,
+                        label = if (friendCount > 0) {
+                            "${stringResource(R.string.records_scope_friends)} $friendCount"
+                        } else {
+                            stringResource(R.string.records_scope_friends)
+                        },
+                        selected = selectedScope == RecordsScope.FRIENDS,
+                        testTag = "records_scope_friends_tab",
+                        modifier = Modifier.weight(1.1f),
+                        onClick = { selectedScope = RecordsScope.FRIENDS }
+                    )
+                    RecordsScopeTab(
                         icon = Icons.Rounded.Person,
                         label = stringResource(R.string.records_scope_personal),
                         selected = selectedScope == RecordsScope.PERSONAL,
                         testTag = "records_scope_personal_tab",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(0.95f),
                         onClick = { selectedScope = RecordsScope.PERSONAL }
                     )
                 }
@@ -222,13 +262,29 @@ fun HighScoresSheet(
                 }
             }
 
-            if (selectedScope == RecordsScope.GLOBAL) {
+            if (selectedScope == RecordsScope.GLOBAL || selectedScope == RecordsScope.PUBS || selectedScope == RecordsScope.FRIENDS) {
                 if (leaderboardViewModel != null) {
                     GlobalCompetitionLeaderboard(
                         leaderboardViewModel = leaderboardViewModel,
+                        friendsViewModel = friendsViewModel,
+                        profileViewModel = profileViewModel,
                         selectedRing = selectedRing,
+                        isFriendsScope = selectedScope == RecordsScope.FRIENDS,
+                        isPubLeagueScope = selectedScope == RecordsScope.PUBS,
                         localRecords = records,
                         selectedCharacter = selectedCharacter,
+                        savedPubName = savedPubName,
+                        palette = palette,
+                        lastRecordedAttempt = lastRecordedAttempt,
+                        onOpenMyProfile = onOpenMyProfile,
+                        onOpenPubTeamPack = {
+                            onDismiss()
+                            onOpenPubTeamPack()
+                        },
+                        onOpenLiveCamera = {
+                            onDismiss()
+                            onOpenLiveCamera()
+                        },
                         onSignOut = onSignOutCompetition
                     )
                 } else {
@@ -425,20 +481,23 @@ private fun RecordsScopeTab(
             .clip(RoundedCornerShape(50))
             .background(if (selected) EmeraldHit else OcheSurface)
             .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = if (selected) OcheObsidian else PewterMuted,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(14.dp)
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) OcheObsidian else ChalkIvory
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) OcheObsidian else ChalkIvory,
+            maxLines = 1
         )
     }
 }

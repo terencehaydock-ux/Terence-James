@@ -244,7 +244,12 @@ data class GameUiState(
     val showProUnlockSheet: Boolean = false,
     val showCosmeticsSheet: Boolean = false,
     val showHighScoresSheet: Boolean = false,
-    val showMultiplayerSheet: Boolean = false
+    val showMultiplayerSheet: Boolean = false,
+    val dailyChallenge: DailyChallengeSpec = DailyChallengeEngine.challengeForDay(),
+    val dailyProgress: DailyPracticeProgress = DailyPracticeProgress(),
+    val isDailyChallengeRun: Boolean = false,
+    val justClearedDailyChallenge: Boolean = false,
+    val showDailyChallengeSheet: Boolean = false
 ) {
     val remainingTimeSeconds: Long
         get() = if (!settings.isTimedMode) 0L else (settings.timeLimitSeconds - elapsedSeconds).coerceAtLeast(0L)
@@ -268,11 +273,12 @@ data class GameUiState(
 
     companion object {
         /**
-         * Temporary edit-mode override that unlocks all Pro features, characters,
-         * board themes, dart styles, and custom rules while iterating on the app.
-         * Set to false before release to re-enable Google Play Billing & milestone gates.
+         * Automatically unlocks all features ONLY in debug builds for preview/iteration,
+         * and strictly enforces Google Play Billing, Pub Team 10-Pack seats, and milestone
+         * gates in Release APK/AAB builds (where BuildConfig.DEBUG is false).
          */
-        const val UNLOCK_ALL_FEATURES_IN_EDIT_MODE: Boolean = true
+        val UNLOCK_ALL_FEATURES_IN_EDIT_MODE: Boolean
+            get() = com.example.BuildConfig.DEBUG
     }
 
     val unlockedBoardsCount: Int
@@ -387,7 +393,8 @@ data class GameUiState(
             if (lineBadges.isNotBlank()) {
                 appendLine("• Lines: $lineBadges")
             }
-            append("Can you beat $totalDartsThrown darts in $timeFormatted and qualify for the Monthly Top 8 Live Finals?")
+            appendLine("Can you beat $totalDartsThrown darts in $timeFormatted and qualify for the Monthly Top 8 Live Finals?")
+            append("Play Crossline Darts: ${com.example.pubteam.PubTeamPass.OFFICIAL_WEBSITE_URL}")
         }
     }
 }

@@ -11,6 +11,7 @@
     <string name="stat_line_label">LINE</string>
     <string name="stat_time_label">TIME</string>
     <string name="stat_time_remaining_label">TIME LEFT</string>
+    <string name="stat_time_left_short">LEFT</string>
     <string name="stat_time_limit_label">TIME LIMIT</string>
     <string name="stat_timed_mode_badge">TIMED</string>
     <string name="stat_streak_label">STREAK</string>
@@ -125,6 +126,9 @@
     <string name="settings_drop_preset_chaos">10%</string>
     <string name="settings_how_to_play_title">How Crossline Works</string>
     <string name="settings_how_to_play_body">Start on the horizontal line: Double 11, Bullseye, and Double 6 (or switch to Trebles for T11, Bullseye, and T6). Under the 1 Arrow Per Target rule, throw your 1st arrow at 11, your 2nd arrow at the Bull, and your 3rd arrow at 6—even if you miss a target, your next arrow moves on to the next target along the line. Once all three targets on the line are hit, the board rotates one step (14 • Bull • 10) through all 10 diameters.</string>
+    <string name="settings_website_card_title">Official Website</string>
+    <string name="settings_website_card_desc">crosslinedarts.co.uk — News, Pub Packs &amp; Tournaments</string>
+    <string name="cd_open_website">Open crosslinedarts.co.uk in browser</string>
 
     <!-- Victory Screen -->
     <string name="victory_badge">BOARD CONQUERED</string>
@@ -209,7 +213,7 @@
     <string name="pub_pack_redeem_title">Join Your Pub\'s Darts Team License</string>
     <string name="pub_pack_redeem_desc">Paste the invite link or 8-character Pub Team Code sent by your landlord or team captain to unlock the full £1.99 game at no cost.</string>
     <string name="pub_pack_redeem_input_label">Pub Team Link or 8-Char Code</string>
-    <string name="pub_pack_redeem_input_hint">e.g. PUB7K9M2 or https://crosslinedarts.app/pub-team?code=...</string>
+    <string name="pub_pack_redeem_input_hint">e.g. PUB7K9M2 or https://crosslinedarts.co.uk/pub-team?code=...</string>
     <string name="pub_pack_redeem_player_label">Your Darts Player Name</string>
     <string name="pub_pack_redeem_cta">Claim My Pub Team Download</string>
 
@@ -238,10 +242,37 @@
     <string name="victory_milestone_unlocked_title">NEW MILESTONE UPGRADE UNLOCKED!</string>
 
     <!-- High Scores & Global Competition Sheet -->
-    <string name="records_sheet_title">Competition &amp; Records</string>
-    <string name="records_sheet_subtitle">Personal DataStore records &amp; live global rankings</string>
+    <string name="records_sheet_title">Leaderboards &amp; Records</string>
+    <string name="records_sheet_subtitle">Compare best circuit times globally, with friends &amp; locally</string>
     <string name="records_scope_global">Global</string>
-    <string name="records_scope_personal">Personal</string>
+    <string name="records_scope_pubs">Pubs</string>
+    <string name="records_scope_friends">Friends</string>
+    <string name="records_scope_friends_count">Friends (%1$d)</string>
+    <string name="records_scope_personal">Local</string>
+
+    <!-- Pub vs. Pub League Board -->
+    <string name="pub_league_title">Pub vs. Pub League</string>
+    <string name="pub_league_subtitle">Top 3 throwers per pub set your pub\'s official average circuit time</string>
+    <string name="pub_league_podium_title">TOP %1$s PUB SQUADS</string>
+    <string name="pub_league_your_pub_badge">YOUR PUB</string>
+    <string name="pub_league_full_squad_badge">3/3 SQUAD</string>
+    <string name="pub_league_building_squad_badge">%1$d/3 SQUAD</string>
+    <string name="pub_league_avg_time_label">AVG TIME</string>
+    <string name="pub_league_row_meta">%1$d player(s) • Fastest: %2$s (%3$s)</string>
+    <string name="pub_league_your_rank_leading">#1 Pub in %1$s • Squad Avg %2$s</string>
+    <string name="pub_league_your_rank_chasing">#%1$d of %2$d Pubs • Avg %3$s • %4$s behind %5$s</string>
+    <string name="pub_league_need_teammates_note">Recruit %1$d more pub mate(s) to qualify as an official 3-player Pub Squad!</string>
+    <string name="pub_league_no_pub_title">Put Your Local Pub on the League Table</string>
+    <string name="pub_league_no_pub_desc">Set your Home Pub in your Player Profile (or log a run in a pub) so your fastest %1$s circuit times count toward your pub\'s squad average.</string>
+    <string name="pub_league_set_home_pub_cta">Set Home Pub</string>
+    <string name="pub_league_invite_mates_cta">Invite Pub Mates</string>
+    <string name="pub_league_get_10_pack_cta">Pub 10-Pack</string>
+    <string name="pub_league_empty_title">No Pubs Ranked in %1$s Yet</string>
+    <string name="pub_league_empty_desc">Be the first pub on the table! Set your home pub in your profile or record a live pub circuit run to claim the #1 spot.</string>
+    <string name="pub_league_record_pub_run_cta">Record a Pub Run</string>
+    <string name="pub_league_roster_scoring_hint">Top 3 fastest times count toward the pub\'s official squad average</string>
+    <string name="pub_league_roster_scoring_tag">TOP 3</string>
+    <string name="cd_expand_pub_roster">Expand or collapse pub squad roster</string>
     <string name="records_fastest_time">Fastest Time</string>
     <string name="records_fewest_darts">Fewest Darts</string>
     <string name="records_best_hit_streak">Best Hit Streak</string>
@@ -255,13 +286,13 @@
     <string name="records_run_row_meta">Time %1$s • Streak %2$d • %3$d%% hit</string>
     <string name="records_reset_button">Reset Personal Records</string>
     <string name="records_reset_confirm">Tap again to confirm clearing all local records</string>
-    <string name="records_settings_card_title">Global Competition &amp; Records</string>
-    <string name="records_settings_card_desc_empty">Compare times, darts &amp; streaks locally or worldwide</string>
+    <string name="records_settings_card_title">Global &amp; Friends Leaderboards</string>
+    <string name="records_settings_card_desc_empty">Compare best circuit times globally, with friends &amp; locally</string>
     <string name="records_settings_card_desc_filled">Best: %1$s • %2$s • %3$d streak</string>
 
     <!-- Global Competition & Google Sign-In -->
-    <string name="competition_sign_in_title">Join the Global Competition</string>
-    <string name="competition_sign_in_desc">Sign in with Google to compete worldwide on fewest darts, fastest completion times, and longest hit streaks. Your existing local records sync automatically.</string>
+    <string name="competition_sign_in_title">Global &amp; Friends Leaderboards</string>
+    <string name="competition_sign_in_desc">Sign in with Google to compare your fastest Crossline circuit times worldwide and head-to-head with friends. Your local records sync automatically.</string>
     <string name="competition_sign_in_cta">Sign in with Google</string>
     <string name="competition_signing_in">Signing in…</string>
     <string name="competition_sign_out">Sign Out</string>
@@ -275,8 +306,9 @@
     <string name="competition_sort_time">Fastest Time</string>
     <string name="competition_sort_streak">Best Streak</string>
     <string name="competition_you_tag">YOU</string>
+    <string name="competition_leader_badge">LEADER</string>
     <string name="competition_empty_title">No Ranked Players Yet</string>
-    <string name="competition_empty_desc">Complete all 10 crosslines in %1$s to claim #1 on the global leaderboard!</string>
+    <string name="competition_empty_desc">Complete all 10 crosslines in %1$s to set the first benchmark time on the global leaderboard!</string>
     <string name="competition_empty_streak_desc">Hit consecutive targets in %1$s to set the first global hit streak!</string>
     <string name="competition_error_title">Could Not Load Leaderboard</string>
     <string name="competition_row_meta_full">%1$s • %2$d darts • %3$d streak • %4$d%%</string>
@@ -285,8 +317,38 @@
     <string name="competition_metric_streak">%1$d hit</string>
     <string name="competition_withdraw_button">Remove My Global Score</string>
     <string name="competition_withdraw_confirm">Tap again to remove your score from global rankings</string>
-    <string name="victory_global_synced">Synced to Global Competition</string>
-    <string name="victory_global_cta">Compete Globally</string>
+    <string name="victory_global_synced">Synced to Global &amp; Friends Leaderboards</string>
+    <string name="victory_global_cta">View Leaderboards</string>
+
+    <!-- Friends Leaderboard & Circuit Time Comparison -->
+    <string name="friends_hub_title">Friends Circuit Table</string>
+    <string name="friends_hub_subtitle">Compare your fastest 10-line completion times with pub mates &amp; rivals</string>
+    <string name="friends_my_code_label">MY FRIEND CODE</string>
+    <string name="friends_code_copied">Friend code copied!</string>
+    <string name="friends_copy_code_cta">Copy</string>
+    <string name="friends_share_code_cta">Invite</string>
+    <string name="friends_add_input_label">Friend Code or Darts Nickname</string>
+    <string name="friends_add_input_hint">e.g. CL-7K4M2P or Maya</string>
+    <string name="friends_add_button">Add</string>
+    <string name="friends_quick_add_title">Quick Add from Global Board</string>
+    <string name="friends_tag_friend">Friend</string>
+    <string name="friends_add_short">Add Friend</string>
+    <string name="friends_remove_short">Remove Friend</string>
+    <string name="friends_empty_title">No Friends Added Yet</string>
+    <string name="friends_empty_desc">Add mates using their Friend Code, search by nickname above, or tap + Add Friend on any player in the Global leaderboard to race their best circuit times!</string>
+    <string name="friends_unranked_section_title">Friends Without a %1$s Time Yet</string>
+    <string name="friends_unranked_subtitle">Waiting for first completed 10-line circuit</string>
+    <string name="leaderboard_podium_title_global">FASTEST %1$s CIRCUIT PODIUM</string>
+    <string name="leaderboard_podium_title_friends">FRIENDS %1$s CIRCUIT PODIUM</string>
+    <string name="leaderboard_pace_leading_time">Setting the %1$s pace at %2$s (%3$dd)</string>
+    <string name="leaderboard_pace_chasing_rival">#%1$d of %2$d • %3$s • %4$s behind %5$s</string>
+    <string name="leaderboard_pace_leading_darts">Leading %1$s with %2$d darts (%3$s)</string>
+    <string name="leaderboard_pace_chasing_darts">#%1$d of %2$d • %3$dd • +%4$dd behind #1</string>
+    <string name="leaderboard_pace_unranked">Finish all 10 crosslines in %1$s to compare your circuit time here</string>
+    <string name="cd_copy_friend_code">Copy your friend code</string>
+    <string name="cd_share_friend_code">Share your friend code invite</string>
+    <string name="cd_add_friend_action">Add player to friends leaderboard</string>
+    <string name="cd_remove_friend_action">Remove player from friends leaderboard</string>
 
     <!-- Viral YouTube Challenge & Monthly Top 8 Live Finals -->
     <string name="competition_top8_banner_badge">MONTHLY TOP 8 LIVE TOURNAMENT</string>
@@ -368,6 +430,117 @@
     <string name="dock_label_gear">Gear</string>
     <string name="dock_label_new">New</string>
     <string name="dock_label_rules">Rules</string>
+
+    <!-- Player Profiles -->
+    <string name="profile_sheet_title">Player Profile</string>
+    <string name="profile_sheet_subtitle">Your Crossline Darts oche card, best times &amp; video proof</string>
+    <string name="profile_settings_card_title">Player Profile</string>
+    <string name="profile_settings_card_desc_signed_out">Sign in to customize your darts nickname, pub &amp; video proof</string>
+    <string name="profile_settings_card_desc_signed_in">%1$s — Customize nickname, pub, darts setup &amp; proof runs</string>
+    <string name="profile_edit_button">Edit Profile</string>
+    <string name="profile_cancel_edit_button">Cancel</string>
+    <string name="profile_save_button">Save Player Profile</string>
+    <string name="profile_saving_button">Saving…</string>
+    <string name="profile_saved_banner">Profile saved and synced to the Crossline leaderboard!</string>
+    <string name="profile_nickname_label">Darts Nickname</string>
+    <string name="profile_nickname_hint">e.g. Terence \'The Sniper\'</string>
+    <string name="profile_home_pub_label">Home Pub / Club / Oche</string>
+    <string name="profile_home_pub_hint">e.g. The Red Lion or Garage Oche</string>
+    <string name="profile_location_label">Town / City</string>
+    <string name="profile_location_hint">e.g. Manchester, UK</string>
+    <string name="profile_dart_setup_label">Dart Weight &amp; Setup</string>
+    <string name="profile_dart_setup_hint">e.g. 23g Tungsten • Medium Stems</string>
+    <string name="profile_bio_label">Bio / Practice Goal</string>
+    <string name="profile_bio_hint">e.g. Chasing a sub-60s Doubles Crossline run!</string>
+    <string name="profile_empty_details_prompt">Add your home pub, dart weight, and practice goal so players on the leaderboard know who they\'re chasing.</string>
+    <string name="profile_circuit_bests_title">Circuit Personal Bests</string>
+    <string name="profile_proof_videos_title">Verified Circuit Proof Videos</string>
+    <string name="profile_proof_videos_empty">No YouTube proof video linked yet. Complete a live circuit and link your YouTube or Shorts clip from Global Competition!</string>
+    <string name="profile_open_competition_videos_cta">Submit or Update Proof Video</string>
+    <string name="profile_watch_ring_video">Watch %1$s Proof Video</string>
+    <string name="profile_public_no_bio">No custom oche bio added yet.</string>
+    <string name="profile_public_loading_details">Loading player details…</string>
+    <string name="profile_tap_to_view_hint">Profile</string>
+    <string name="profile_stat_best_time">Best Time</string>
+    <string name="profile_stat_best_darts">Fewest Darts</string>
+    <string name="profile_stat_streak">Best Streak</string>
+    <string name="profile_stat_runs">Circuits</string>
+    <string name="profile_no_completed_circuit">No completed circuit yet</string>
+    <string name="cd_open_profile">Open player profile</string>
+
+    <!-- Live Practice Camera & Timer Mode -->
+    <string name="practice_cam_title">Live Practice Camera</string>
+    <string name="practice_cam_settings_card_title">Live Practice Camera &amp; Timer</string>
+    <string name="practice_cam_settings_card_desc">Film your real-board circuit with live targets &amp; timer ready for YouTube proof</string>
+    <string name="practice_cam_quick_pill">Film Run</string>
+    <string name="practice_cam_profile_cta">Film a Live Practice Run</string>
+    <string name="practice_cam_permission_title">Film Your Live Crossline Circuit</string>
+    <string name="practice_cam_permission_desc">Allow camera (and optional mic) access to record your real-board practice run with the live Crossline timer and targets on screen. Videos save straight to your phone gallery.</string>
+    <string name="practice_cam_grant_permission_cta">Enable Camera &amp; Mic</string>
+    <string name="practice_cam_camera_error">Could not start the camera on this device. You can still use Scorer mode to time your live run.</string>
+    <string name="practice_cam_rec_badge">REC</string>
+    <string name="practice_cam_paused_badge">PAUSED</string>
+    <string name="practice_cam_countdown_badge">GET READY %1$d…</string>
+    <string name="practice_cam_ready_badge">LIVE PRACTICE</string>
+    <string name="practice_cam_start_rec">Record</string>
+    <string name="practice_cam_stop_rec">Stop</string>
+    <string name="practice_cam_saving">Saving video…</string>
+    <string name="practice_cam_saved_badge">VIDEO SAVED TO GALLERY</string>
+    <string name="practice_cam_new_pb_badge">NEW PERSONAL BEST TIME</string>
+    <string name="practice_cam_saved_title">Circuit Attempt Recorded!</string>
+    <string name="practice_cam_saved_summary">%1$s • %2$d/10 lines • %3$d darts • Time %4$s</string>
+    <string name="practice_cam_watch_clip_cta">Watch Clip</string>
+    <string name="practice_cam_share_video_cta">Share / YouTube</string>
+    <string name="practice_cam_submit_section_title">Submit With Your Best Time</string>
+    <string name="practice_cam_submit_section_desc">Post your %1$s circuit best time straight to the Global &amp; Friends leaderboards. Paste a YouTube link now or add it later after sharing.</string>
+    <string name="practice_cam_use_attempt_time">This Run (%1$s)</string>
+    <string name="practice_cam_use_best_time">Best Time (%1$s)</string>
+    <string name="practice_cam_submit_best_time_cta">Submit Best Time to Leaderboard</string>
+    <string name="practice_cam_submitting_cta">Submitting…</string>
+    <string name="practice_cam_submitted_title">Attempt &amp; Best Time Submitted!</string>
+    <string name="practice_cam_submitted_desc">Your %1$s record (%2$s • %3$d darts) is now live on the Global &amp; Friends leaderboards.</string>
+    <string name="practice_cam_view_leaderboards_cta">View Leaderboards</string>
+    <string name="practice_cam_sign_in_to_submit_title">Sign in to Submit Your Best Time</string>
+    <string name="practice_cam_sign_in_to_submit_desc">Sign in with Google to post your recorded %1$s circuit time to Global &amp; Friends leaderboards.</string>
+    <string name="practice_cam_youtube_optional_label">YouTube Proof Link (optional)</string>
+    <string name="practice_cam_link_profile_cta">Link YouTube Proof to Profile</string>
+    <string name="practice_cam_record_again_cta">Record Another</string>
+    <string name="practice_cam_fresh_run_hint">Starting recording begins a fresh live Scorer circuit</string>
+    <string name="practice_cam_countdown_chip">3s Timer</string>
+    <string name="practice_cam_countdown_prompt">STEP TO THE OCHE</string>
+    <string name="practice_cam_auto_stop_toast">10/10 CLEARED — SAVING VIDEO…</string>
+    <string name="competition_record_circuit_video_cta">Record Circuit Attempt</string>
+    <string name="cd_flip_camera">Switch between back and front camera</string>
+    <string name="cd_toggle_torch">Toggle camera flashlight</string>
+    <string name="cd_toggle_countdown">Toggle 3 second countdown timer before recording</string>
+    <string name="cd_pause_recording">Pause video recording</string>
+    <string name="cd_resume_recording">Resume video recording</string>
+    <string name="cd_close_practice_camera">Close live practice camera</string>
+    <string name="cd_open_practice_camera">Open live practice camera to record a run</string>
+
+    <!-- Daily Crossline Challenge & Practice Streaks -->
+    <string name="daily_sheet_title">Daily Challenge</string>
+    <string name="daily_sheet_subtitle">Fresh rule twist every day • Build your daily practice streak</string>
+    <string name="daily_pill_label">Daily</string>
+    <string name="daily_pill_active">DAILY LIVE</string>
+    <string name="daily_streak_headline">%1$d-Day Practice Streak</string>
+    <string name="daily_streak_practiced_today">Today\'s circuit logged — streak locked in!</string>
+    <string name="daily_streak_keep_alive_prompt">Complete any 10-line circuit today to build your streak</string>
+    <string name="daily_stat_best_streak">Best Streak</string>
+    <string name="daily_stat_practice_days">Days Played</string>
+    <string name="daily_stat_dailies_won">Dailies Won</string>
+    <string name="daily_resets_in">Resets in %1$s</string>
+    <string name="daily_cleared_tag">CLEARED</string>
+    <string name="daily_par_label">DAILY PAR TARGET</string>
+    <string name="daily_your_best_today_label">YOUR BEST TODAY</string>
+    <string name="daily_open_to_claim">Play to claim</string>
+    <string name="daily_play_cta">Play Today\'s Challenge</string>
+    <string name="daily_replay_cta">Replay to Beat Your Best</string>
+    <string name="daily_film_live_cta">Film Live Board Daily Challenge</string>
+    <string name="daily_exit_mode_cta">Return to Standard Free Play</string>
+    <string name="victory_daily_cleared_badge">DAILY CHALLENGE CLEARED • %1$d-DAY STREAK!</string>
+    <string name="victory_practice_streak_badge">🔥 %1$d-DAY PRACTICE STREAK ACTIVE</string>
+    <string name="cd_open_daily_challenge">Open today\'s Daily Crossline Challenge and practice streak</string>
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_palette_cycle_button">Switch color theme palette</string>

@@ -72,7 +72,8 @@ fun TargetControlDeck(
     onPullDartsTapped: () -> Unit,
     onShowVictoryTapped: () -> Unit,
     modifier: Modifier = Modifier,
-    palette: AppPalette = state.settings.appPalette
+    palette: AppPalette = state.settings.appPalette,
+    compact: Boolean = false
 ) {
     val stage = state.activeStage
     val playMode = state.settings.playMode
@@ -89,15 +90,18 @@ fun TargetControlDeck(
     // Unified, framed Lower Oche Control Console matching the top action dock
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
         color = palette.surface.copy(alpha = 0.94f),
-        border = BorderStroke(1.25.dp, palette.border.copy(alpha = 0.9f))
+        border = BorderStroke(1.1.dp, palette.border.copy(alpha = 0.9f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(
+                    horizontal = if (compact) 8.dp else 10.dp,
+                    vertical = if (compact) 6.dp else 9.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
         ) {
             // 1. Clean 3-Dart Visit Tracker & Momentum Pill
             VisitStripRow(
@@ -105,7 +109,8 @@ fun TargetControlDeck(
                 visitDarts = state.currentVisitDarts,
                 remainingCount = state.remainingSlots.size,
                 isGameComplete = state.isGameComplete,
-                palette = palette
+                palette = palette,
+                compact = compact
             )
 
             // 2. Three Connected Crossline Target Cards (2-line crisp layout: Target + Status)
@@ -132,7 +137,7 @@ fun TargetControlDeck(
                 val targetRing = state.settings.targetRing
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TargetTile(
@@ -145,6 +150,7 @@ fun TargetControlDeck(
                         palette = palette,
                         testTag = "target_first_ring",
                         onClick = { onTargetTapped(TargetSlot.FIRST_RING) },
+                        compact = compact,
                         modifier = Modifier.weight(1f)
                     )
                     TargetTile(
@@ -158,6 +164,7 @@ fun TargetControlDeck(
                         palette = palette,
                         testTag = "target_bull",
                         onClick = { onTargetTapped(TargetSlot.BULL) },
+                        compact = compact,
                         modifier = Modifier.weight(1f)
                     )
                     TargetTile(
@@ -170,6 +177,7 @@ fun TargetControlDeck(
                         palette = palette,
                         testTag = "target_second_ring",
                         onClick = { onTargetTapped(TargetSlot.SECOND_RING) },
+                        compact = compact,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -209,10 +217,13 @@ fun TargetControlDeck(
                         onClick = onUndoTapped,
                         enabled = state.canUndo,
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = if (compact) 40.dp else 44.dp)
                             .testTag("undo_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = if (compact) 9.dp else 12.dp,
+                            vertical = if (compact) 4.dp else 6.dp
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(
                             1.dp,
                             if (state.canUndo) palette.border else palette.border.copy(alpha = 0.35f)
@@ -226,13 +237,14 @@ fun TargetControlDeck(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = stringResource(R.string.cd_undo_button),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.action_undo),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
 
@@ -241,10 +253,13 @@ fun TargetControlDeck(
                         onClick = onMissTapped,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = if (compact) 40.dp else 44.dp)
                             .testTag("miss_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = if (compact) 9.dp else 12.dp,
+                            vertical = if (compact) 4.dp else 6.dp
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = palette.missDeep,
                             contentColor = palette.missColor
@@ -254,9 +269,9 @@ fun TargetControlDeck(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (requiredLabel != null && nextLabelIfMissed != null) {
                                 stringResource(
@@ -267,7 +282,7 @@ fun TargetControlDeck(
                             } else {
                                 stringResource(R.string.action_miss)
                             },
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -279,10 +294,13 @@ fun TargetControlDeck(
                         OutlinedButton(
                             onClick = onPullDartsTapped,
                             modifier = Modifier
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = if (compact) 40.dp else 44.dp)
                                 .testTag("pull_darts_button"),
-                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(11.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = if (compact) 9.dp else 11.dp,
+                                vertical = if (compact) 4.dp else 6.dp
+                            ),
+                            shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.65f)),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = palette.primaryDim.copy(alpha = 0.45f),
@@ -319,7 +337,7 @@ fun TargetControlDeck(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Labeled Undo Button
@@ -327,10 +345,13 @@ fun TargetControlDeck(
                         onClick = onUndoTapped,
                         enabled = state.canUndo,
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = if (compact) 40.dp else 44.dp)
                             .testTag("undo_button"),
-                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = if (compact) 9.dp else 11.dp,
+                            vertical = if (compact) 4.dp else 6.dp
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(
                             1.dp,
                             if (state.canUndo) palette.border else palette.border.copy(alpha = 0.35f)
@@ -344,13 +365,14 @@ fun TargetControlDeck(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = stringResource(R.string.cd_undo_button),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = stringResource(R.string.action_undo),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
 
@@ -358,8 +380,8 @@ fun TargetControlDeck(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(11.dp),
+                            .heightIn(min = if (compact) 40.dp else 44.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = palette.bgBottom.copy(alpha = 0.65f),
                         border = BorderStroke(
                             1.dp,
@@ -369,8 +391,11 @@ fun TargetControlDeck(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                                .padding(
+                                    horizontal = if (compact) 8.dp else 10.dp,
+                                    vertical = if (compact) 5.dp else 6.dp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -383,7 +408,7 @@ fun TargetControlDeck(
                                         isAiming -> stringResource(R.string.throw_hint_aiming, steadinessPercent)
                                         else -> stringResource(R.string.throw_hint_ready_steadiness, steadinessPercent)
                                     },
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = if (isAiming || steadyActive) gaugeAccent else palette.textPrimary,
                                     maxLines = 1,
@@ -394,7 +419,7 @@ fun TargetControlDeck(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(5.dp)
+                                    .height(4.dp)
                                     .clip(RoundedCornerShape(50))
                                     .background(palette.surfaceElevated)
                             ) {
@@ -420,10 +445,13 @@ fun TargetControlDeck(
                     OutlinedButton(
                         onClick = onToggleSteadyAimLock,
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = if (compact) 40.dp else 44.dp)
                             .testTag("steady_aim_toggle_button"),
-                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = if (compact) 9.dp else 11.dp,
+                            vertical = if (compact) 4.dp else 6.dp
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(
                             1.2.dp,
                             if (steadyActive) palette.hitColor else palette.border
@@ -436,9 +464,9 @@ fun TargetControlDeck(
                         Icon(
                             imageVector = Icons.Rounded.GpsFixed,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = if (steadyActive) {
                                 stringResource(R.string.throw_steady_chip_on)
@@ -446,7 +474,8 @@ fun TargetControlDeck(
                                 stringResource(R.string.throw_steady_chip_off)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 }
@@ -466,7 +495,8 @@ private fun TargetTile(
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isCenterBull: Boolean = false
+    isCenterBull: Boolean = false,
+    compact: Boolean = false
 ) {
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -504,8 +534,8 @@ private fun TargetTile(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = if (compact) 46.dp else 52.dp)
+            .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
             .then(
                 if (canTap) {
                     Modifier.clickable(onClick = onClick)
@@ -514,7 +544,7 @@ private fun TargetTile(
                 }
             )
             .testTag(testTag),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(if (compact) 10.dp else 12.dp),
         color = containerColor,
         border = BorderStroke(
             width = when {
@@ -529,13 +559,16 @@ private fun TargetTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(
+                    horizontal = if (compact) 4.dp else 6.dp,
+                    vertical = if (compact) 4.dp else 6.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = if (compact) 15.sp else 16.sp),
                 fontWeight = FontWeight.ExtraBold,
                 color = textColor,
                 textAlign = TextAlign.Center,
@@ -558,7 +591,7 @@ private fun TargetTile(
                         isWaitingTurn -> palette.textMuted
                         else -> palette.primaryBright
                     },
-                    modifier = Modifier.size(11.dp)
+                    modifier = Modifier.size(10.dp)
                 )
                 Text(
                     text = stringResource(
@@ -569,7 +602,7 @@ private fun TargetTile(
                             else -> R.string.target_status_needed
                         }
                     ),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                     fontWeight = FontWeight.Bold,
                     color = when {
                         isCleared -> palette.hitColor
@@ -590,28 +623,34 @@ private fun VisitStripRow(
     visitDarts: List<ThrownDart>,
     remainingCount: Int,
     isGameComplete: Boolean,
-    palette: AppPalette
+    palette: AppPalette,
+    compact: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp)
         ) {
             Text(
                 text = stringResource(R.string.visit_label, visitNumber),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = if (compact) 10.sp else 11.sp
+                ),
                 fontWeight = FontWeight.Bold,
-                color = palette.textMuted
+                color = palette.textMuted,
+                maxLines = 1
             )
             for (slotIndex in 0 until 3) {
                 val dart = visitDarts.getOrNull(slotIndex)
-                DartVisitPill(dart = dart, palette = palette)
+                DartVisitPill(dart = dart, palette = palette, compact = compact)
             }
         }
+
+        Spacer(modifier = Modifier.weight(1f))
 
         val visitHits = visitDarts.count { it.matchedSlot != null }
         val visitStatusText = when {
@@ -635,17 +674,28 @@ private fun VisitStripRow(
         ) {
             Text(
                 text = visitStatusText,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = if (compact) 9.5.sp else 10.5.sp
+                ),
                 color = statusColor,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 2.dp else 3.dp
+                )
             )
         }
     }
 }
 
 @Composable
-private fun DartVisitPill(dart: ThrownDart?, palette: AppPalette) {
+private fun DartVisitPill(
+    dart: ThrownDart?,
+    palette: AppPalette,
+    compact: Boolean = false
+) {
     val bgColor: Color
     val fgColor: Color
     val borderColor: Color
@@ -685,18 +735,21 @@ private fun DartVisitPill(dart: ThrownDart?, palette: AppPalette) {
 
     Box(
         modifier = Modifier
-            .height(22.dp)
+            .height(if (compact) 20.dp else 22.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp),
+            .padding(horizontal = if (compact) 5.dp else 7.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (compact) 10.sp else 11.sp
+            ),
             fontWeight = FontWeight.Bold,
-            color = fgColor
+            color = fgColor,
+            maxLines = 1
         )
     }
 }

@@ -35,12 +35,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -78,6 +81,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
+import com.example.competition.FriendsRepository
+import com.example.competition.FriendsViewModel
 import com.example.competition.GlobalLeaderboardRepository
 import com.example.competition.GlobalLeaderboardViewModel
 import com.example.competition.attemptAutoSignIn
@@ -94,15 +99,23 @@ import com.example.game.HighScoreRepository
 import com.example.game.PlayMode
 import com.example.game.TargetRing
 import com.example.game.ThrowCharacter
+import com.example.competition.LeaderboardUiState
 import com.example.multiplayer.MatchRoom
 import com.example.multiplayer.MultiplayerRepository
 import com.example.multiplayer.MultiplayerViewModel
 import com.example.multiplayer.VersusBannerState
+import com.example.practice.RecordedCircuitAttempt
+import com.example.profile.PlayerProfileRepository
+import com.example.profile.PlayerProfileUiState
+import com.example.profile.PlayerProfileViewModel
 import com.example.ui.components.CharacterPickerSheet
 import com.example.ui.components.CosmeticsSheet
+import com.example.ui.components.DailyChallengeSheet
 import com.example.ui.components.DartboardCanvas
 import com.example.ui.components.HighScoresSheet
+import com.example.ui.components.LivePracticeCameraScreen
 import com.example.ui.components.MultiplayerLobbySheet
+import com.example.ui.components.MyPlayerProfileSheet
 import com.example.ui.components.ProUnlockSheet
 import com.example.ui.components.SequenceModalSheet
 import com.example.ui.components.SettingsSheet
@@ -128,6 +141,20 @@ fun CrosslineGameScreen(
     var showSequenceSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showCharacterSheet by remember { mutableStateOf(false) }
+    var showProfileSheet by remember { mutableStateOf(false) }
+    var showLiveCamera by remember { mutableStateOf(false) }
+    var lastRecordedAttempt by remember { mutableStateOf<RecordedCircuitAttempt?>(null) }
+    var activeLeaderboardViewModel by remember { mutableStateOf<GlobalLeaderboardViewModel?>(null) }
+    var cachedProfileName by remember(currentUser?.uid) {
+        mutableStateOf(currentUser?.publicCompetitionName())
+    }
+    var cachedHomePub by remember(currentUser?.uid, state.settings.pubTeamName) {
+        mutableStateOf(state.settings.pubTeamName)
+    }
+    val openLivePracticeCamera: () -> Unit = {
+        viewModel.setPlayMode(PlayMode.SCORER)
+        showLiveCamera = true
+    }
     var isAiming by remember { mutableStateOf(false) }
     var isSteadyAim by remember { mutableStateOf(false) }
     var steadinessPercent by remember { mutableStateOf(72) }
@@ -279,9 +306,17 @@ fun CrosslineGameScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             val isWideLayout = maxWidth >= 660.dp && maxWidth > maxHeight
+            val isCompactMobile = !isWideLayout
+            val outerHorizontalPadding = if (isWideLayout) 14.dp else 8.dp
+            val outerVerticalPadding = if (isWideLayout) 8.dp else 4.dp
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = outerHorizontalPadding, vertical = outerVerticalPadding)
+            ) {
 
             if (isWideLayout) {
                 // Symmetrical centralized arena layout for wide / tablet / landscape screens:
@@ -385,6 +420,14 @@ fun CrosslineGameScreen(
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
+                            DailyStreakCornerPill(
+                                state = state,
+                                palette = activePalette,
+                                onClick = viewModel::openDailyChallengeSheet,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = 4.dp, start = 4.dp)
+                            )
                         }
 
                         // Right Flank (weight 1f): Compact Target Control Deck centered vertically
@@ -412,24 +455,25 @@ fun CrosslineGameScreen(
                     }
                 }
             } else {
-                // Mobile portrait layout centered cleanly with balanced top & bottom vertical weight
+                // Mobile-first portrait layout: compact zero-overflow chrome so the hero dartboard dominates the screen
                 Column(
                     modifier = Modifier
                         .widthIn(max = 560.dp)
                         .fillMaxSize()
                         .align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         TopHeaderBar(
                             selectedCharacter = state.settings.selectedCharacter,
                             isMultiplayerActive = isMultiplayerActive,
                             palette = activePalette,
+                            compact = isCompactMobile,
                             onCyclePalette = viewModel::cycleNextPalette,
                             onOpenCharacterPicker = { showCharacterSheet = true },
                             onOpenMultiplayer = viewModel::openMultiplayerSheet,
@@ -444,6 +488,7 @@ fun CrosslineGameScreen(
                             isTimedMode = state.settings.isTimedMode,
                             timeLimitSeconds = state.settings.timeLimitSeconds,
                             palette = activePalette,
+                            compact = isCompactMobile,
                             onTargetRingSelected = viewModel::setTargetRing,
                             onModeSelected = viewModel::setPlayMode,
                             onToggleTimedMode = { viewModel.setTimedMode(!state.settings.isTimedMode) }
@@ -451,6 +496,7 @@ fun CrosslineGameScreen(
                         StatsRibbonAndProgress(
                             state = state,
                             palette = activePalette,
+                            compact = isCompactMobile,
                             onSequenceClick = { showSequenceSheet = true },
                             onOpenRecords = viewModel::openHighScoresSheet
                         )
@@ -473,12 +519,11 @@ fun CrosslineGameScreen(
                         }
                     }
 
-                    // Centralized Hero Dartboard filling available middle arena symmetrically
+                    // Centralized Hero Dartboard filling all remaining middle arena edge-to-edge
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
                         DartboardCanvas(
@@ -504,16 +549,55 @@ fun CrosslineGameScreen(
                             },
                             modifier = Modifier.fillMaxSize()
                         )
+                        DailyStreakCornerPill(
+                            state = state,
+                            palette = activePalette,
+                            onClick = viewModel::openDailyChallengeSheet,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 4.dp, start = 4.dp)
+                        )
+                        if (state.settings.playMode == PlayMode.SCORER && !state.isGameComplete) {
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 4.dp, end = 4.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(onClick = openLivePracticeCamera)
+                                    .testTag("scorer_film_run_pill"),
+                                shape = RoundedCornerShape(50),
+                                color = activePalette.surface.copy(alpha = 0.9f),
+                                border = BorderStroke(1.dp, activePalette.missColor.copy(alpha = 0.8f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Videocam,
+                                        contentDescription = stringResource(R.string.cd_open_practice_camera),
+                                        tint = activePalette.missColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.practice_cam_quick_pill),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = activePalette.textPrimary
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        FeedbackBanner(state = state, palette = activePalette)
+                        FeedbackBanner(state = state, palette = activePalette, compact = isCompactMobile)
                         TargetControlDeck(
                             state = state,
                             isAiming = isAiming,
@@ -526,10 +610,12 @@ fun CrosslineGameScreen(
                             onUndoTapped = viewModel::onUndo,
                             onPullDartsTapped = viewModel::onPullDarts,
                             onShowVictoryTapped = viewModel::openVictoryDialog,
-                            palette = activePalette
+                            palette = activePalette,
+                            compact = isCompactMobile
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -555,6 +641,9 @@ fun CrosslineGameScreen(
             settings = state.settings,
             billingState = state.billing,
             modeHighScores = state.activeModeHighScores,
+            playerProfileName = cachedProfileName,
+            onOpenProfile = { showProfileSheet = true },
+            onOpenLiveCamera = openLivePracticeCamera,
             onOpenProUnlock = viewModel::openProUnlockSheet,
             onOpenCosmetics = viewModel::openCosmeticsSheet,
             onOpenRecords = viewModel::openHighScoresSheet,
@@ -592,6 +681,15 @@ fun CrosslineGameScreen(
                 }
             )
 
+            DisposableEffect(leaderboardViewModel) {
+                activeLeaderboardViewModel = leaderboardViewModel
+                onDispose {
+                    if (activeLeaderboardViewModel === leaderboardViewModel) {
+                        activeLeaderboardViewModel = null
+                    }
+                }
+            }
+
             val multiplayerViewModel: MultiplayerViewModel = viewModel(
                 key = "multiplayer_${signedInUser.uid}",
                 factory = viewModelFactory {
@@ -609,6 +707,53 @@ fun CrosslineGameScreen(
                     }
                 }
             )
+
+            val playerProfileViewModel: PlayerProfileViewModel = viewModel(
+                key = "profile_${signedInUser.uid}",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        val db = FirebaseFirestore.getInstance(databaseId)
+                        PlayerProfileViewModel(
+                            repository = PlayerProfileRepository(db),
+                            currentUserId = signedInUser.uid,
+                            defaultDisplayName = signedInUser.publicCompetitionName()
+                        )
+                    }
+                }
+            )
+
+            val friendsViewModel: FriendsViewModel = viewModel(
+                key = "friends_${signedInUser.uid}",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        val db = FirebaseFirestore.getInstance(databaseId)
+                        FriendsViewModel(
+                            repository = FriendsRepository(db),
+                            currentUserId = signedInUser.uid
+                        )
+                    }
+                }
+            )
+
+            val myProfileState by playerProfileViewModel.myProfileState.collectAsStateWithLifecycle()
+            val doublesBoardState by leaderboardViewModel.doublesLeaderboard.collectAsStateWithLifecycle()
+            val treblesBoardState by leaderboardViewModel.treblesLeaderboard.collectAsStateWithLifecycle()
+            val myProfile = (myProfileState as? PlayerProfileUiState.Ready)?.profile
+
+            LaunchedEffect(myProfile?.displayName, myProfile?.homePub, signedInUser.uid, state.settings.pubTeamName) {
+                cachedProfileName = myProfile?.displayName?.takeIf { it.isNotBlank() }
+                    ?: signedInUser.publicCompetitionName()
+                cachedHomePub = myProfile?.homePub?.takeIf { it.isNotBlank() }
+                    ?: state.settings.pubTeamName
+            }
 
             val observedRoom by multiplayerViewModel.activeRoom.collectAsStateWithLifecycle()
 
@@ -646,12 +791,56 @@ fun CrosslineGameScreen(
                 }
             }
 
-            // Sync personal records, streaks, and registered pub team name to global competition whenever updated
-            LaunchedEffect(state.highScores, state.settings.selectedCharacter, state.settings.pubTeamName) {
+            // Sync personal records, streaks, custom profile nickname, and home pub to global competition whenever updated
+            LaunchedEffect(
+                state.highScores,
+                state.settings.selectedCharacter,
+                state.settings.pubTeamName,
+                myProfile?.displayName,
+                myProfile?.homePub
+            ) {
+                val effectivePub = myProfile?.homePub?.takeIf { it.isNotBlank() } ?: state.settings.pubTeamName
                 leaderboardViewModel.syncAllLocalRecords(
                     records = state.highScores,
                     character = state.settings.selectedCharacter,
-                    registeredPubName = state.settings.pubTeamName
+                    registeredPubName = effectivePub,
+                    displayNameOverride = myProfile?.displayName
+                )
+            }
+
+            if (showProfileSheet) {
+                val myDoublesEntry = (doublesBoardState as? LeaderboardUiState.Success)
+                    ?.entries
+                    ?.firstOrNull { it.userId == signedInUser.uid }
+                val myTreblesEntry = (treblesBoardState as? LeaderboardUiState.Success)
+                    ?.entries
+                    ?.firstOrNull { it.userId == signedInUser.uid }
+                MyPlayerProfileSheet(
+                    profileViewModel = playerProfileViewModel,
+                    selectedCharacter = state.settings.selectedCharacter,
+                    localRecords = state.highScores,
+                    doublesCloudEntry = myDoublesEntry,
+                    treblesCloudEntry = myTreblesEntry,
+                    savedPubName = state.settings.pubTeamName,
+                    palette = activePalette,
+                    onProfileSaved = { savedName, savedHomePub ->
+                        cachedProfileName = savedName
+                        leaderboardViewModel.syncAllLocalRecords(
+                            records = state.highScores,
+                            character = state.settings.selectedCharacter,
+                            registeredPubName = savedHomePub.ifBlank { state.settings.pubTeamName },
+                            displayNameOverride = savedName
+                        )
+                    },
+                    onOpenCompetitionVideos = {
+                        showProfileSheet = false
+                        viewModel.openHighScoresSheet()
+                    },
+                    onOpenLiveCamera = {
+                        showProfileSheet = false
+                        openLivePracticeCamera()
+                    },
+                    onDismiss = { showProfileSheet = false }
                 )
             }
 
@@ -664,6 +853,23 @@ fun CrosslineGameScreen(
                     activeHitStreak = state.currentHitStreak,
                     activeRunInProgress = state.totalDartsThrown > 0 && !state.isGameComplete,
                     leaderboardViewModel = leaderboardViewModel,
+                    friendsViewModel = friendsViewModel,
+                    profileViewModel = playerProfileViewModel,
+                    savedPubName = cachedHomePub,
+                    palette = activePalette,
+                    lastRecordedAttempt = lastRecordedAttempt,
+                    onOpenMyProfile = {
+                        viewModel.dismissHighScoresSheet()
+                        showProfileSheet = true
+                    },
+                    onOpenPubTeamPack = {
+                        viewModel.dismissHighScoresSheet()
+                        viewModel.openProUnlockSheet()
+                    },
+                    onOpenLiveCamera = {
+                        viewModel.dismissHighScoresSheet()
+                        openLivePracticeCamera()
+                    },
                     onSignOutCompetition = {
                         multiplayerViewModel.leaveActiveRoom()
                         signOutFromCompetition(
@@ -701,6 +907,28 @@ fun CrosslineGameScreen(
             leaveOnlineRoomAction = null
         }
 
+        if (showProfileSheet) {
+            MyPlayerProfileSheet(
+                profileViewModel = null,
+                selectedCharacter = state.settings.selectedCharacter,
+                localRecords = state.highScores,
+                doublesCloudEntry = null,
+                treblesCloudEntry = null,
+                savedPubName = state.settings.pubTeamName,
+                palette = activePalette,
+                onProfileSaved = { _, _ -> },
+                onOpenCompetitionVideos = {
+                    showProfileSheet = false
+                    viewModel.openHighScoresSheet()
+                },
+                onOpenLiveCamera = {
+                    showProfileSheet = false
+                    openLivePracticeCamera()
+                },
+                onDismiss = { showProfileSheet = false }
+            )
+        }
+
         if (state.showHighScoresSheet) {
             HighScoresSheet(
                 records = state.highScores,
@@ -710,6 +938,23 @@ fun CrosslineGameScreen(
                 activeHitStreak = state.currentHitStreak,
                 activeRunInProgress = state.totalDartsThrown > 0 && !state.isGameComplete,
                 leaderboardViewModel = null,
+                friendsViewModel = null,
+                profileViewModel = null,
+                savedPubName = cachedHomePub,
+                palette = activePalette,
+                lastRecordedAttempt = lastRecordedAttempt,
+                onOpenMyProfile = {
+                    viewModel.dismissHighScoresSheet()
+                    showProfileSheet = true
+                },
+                onOpenPubTeamPack = {
+                    viewModel.dismissHighScoresSheet()
+                    viewModel.openProUnlockSheet()
+                },
+                onOpenLiveCamera = {
+                    viewModel.dismissHighScoresSheet()
+                    openLivePracticeCamera()
+                },
                 onSignOutCompetition = {},
                 onClearAllRecords = viewModel::clearHighScores,
                 onDismiss = viewModel::dismissHighScoresSheet
@@ -772,7 +1017,7 @@ fun CrosslineGameScreen(
         )
     }
 
-    if (state.showVictoryDialog) {
+    if (state.showVictoryDialog && !showLiveCamera) {
         VictoryOverlay(
             state = state,
             isSignedInForCompetition = currentUser != null,
@@ -781,6 +1026,42 @@ fun CrosslineGameScreen(
             onOpenRecords = viewModel::openHighScoresSheet,
             onOpenCosmetics = viewModel::openCosmeticsSheet,
             onDismiss = viewModel::dismissVictoryDialog
+        )
+    }
+
+    if (state.showDailyChallengeSheet) {
+        DailyChallengeSheet(
+            challenge = state.dailyChallenge,
+            progress = state.dailyProgress,
+            isDailyChallengeActive = state.isDailyChallengeRun,
+            palette = activePalette,
+            onStartDailyChallenge = viewModel::startDailyChallengeRun,
+            onFilmDailyChallenge = {
+                viewModel.startDailyChallengeRun()
+                openLivePracticeCamera()
+            },
+            onExitDailyMode = viewModel::exitDailyChallengeMode,
+            onDismiss = viewModel::dismissDailyChallengeSheet
+        )
+    }
+
+    if (showLiveCamera) {
+        LivePracticeCameraScreen(
+            state = state,
+            defaultDisplayName = cachedProfileName ?: state.settings.selectedCharacter.displayName,
+            homePubName = cachedHomePub,
+            leaderboardViewModel = activeLeaderboardViewModel,
+            palette = activePalette,
+            onTargetTapped = viewModel::onTargetButtonTapped,
+            onMissTapped = viewModel::onMissButtonTapped,
+            onUndoTapped = viewModel::onUndo,
+            onStartFreshRun = viewModel::onRestartGame,
+            onAttemptSaved = { attempt -> lastRecordedAttempt = attempt },
+            onOpenLeaderboards = {
+                showLiveCamera = false
+                viewModel.openHighScoresSheet()
+            },
+            onClose = { showLiveCamera = false }
         )
     }
 }
@@ -795,54 +1076,65 @@ private fun TopHeaderBar(
     onOpenMultiplayer: () -> Unit,
     onOpenCosmetics: () -> Unit,
     onRestart: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    compact: Boolean = false
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
     ) {
-        // Centered, Enlarged Championship Title Lockup
+        // Centered Championship Title Lockup
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "CROSSLINE",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        fontSize = androidx.compose.ui.unit.TextUnit(
+                            if (compact) 21f else 25f,
+                            androidx.compose.ui.unit.TextUnitType.Sp
+                        ),
                         fontWeight = FontWeight.Black,
-                        letterSpacing = androidx.compose.ui.unit.TextUnit(2.2f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        letterSpacing = androidx.compose.ui.unit.TextUnit(
+                            if (compact) 1.8f else 2.2f,
+                            androidx.compose.ui.unit.TextUnitType.Sp
+                        )
                     ),
                     color = palette.primaryBright,
                     maxLines = 1
                 )
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(5.dp),
                     color = palette.primaryDim.copy(alpha = 0.9f),
                     border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.9f))
                 ) {
                     Text(
                         text = "DARTS",
-                        style = MaterialTheme.typography.labelMedium.copy(
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(
+                                if (compact) 10.5f else 12f,
+                                androidx.compose.ui.unit.TextUnitType.Sp
+                            ),
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Sp)
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)
                         ),
                         color = palette.textPrimary,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
                     )
                 }
             }
             Box(
                 modifier = Modifier
-                    .width(196.dp)
-                    .height(2.5.dp)
+                    .width(if (compact) 156.dp else 196.dp)
+                    .height(2.dp)
                     .clip(RoundedCornerShape(50))
                     .background(
                         brush = Brush.horizontalGradient(
@@ -858,19 +1150,19 @@ private fun TopHeaderBar(
             )
         }
 
-        // User-Friendly Labeled Quick Action Dock (6 even, 48dp accessible touch targets)
+        // User-Friendly Labeled Quick Action Dock (6 even accessible touch targets)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = palette.surface.copy(alpha = 0.92f),
             border = BorderStroke(1.dp, palette.border.copy(alpha = 0.9f))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(3.dp),
+                    .padding(if (compact) 2.5.dp else 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.5.dp else 3.dp)
             ) {
                 // 1. Thrower Character Picker
                 HeaderActionSlot(
@@ -880,6 +1172,7 @@ private fun TopHeaderBar(
                     borderColor = selectedCharacter.dartFlightPrimary.copy(alpha = 0.55f),
                     testTag = "character_picker_button",
                     onClick = onOpenCharacterPicker,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Image(
@@ -887,7 +1180,7 @@ private fun TopHeaderBar(
                             contentDescription = stringResource(R.string.cd_character_button),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(21.dp)
+                                .size(if (compact) 18.dp else 21.dp)
                                 .clip(CircleShape)
                                 .border(1.dp, selectedCharacter.dartFlightPrimary.copy(alpha = 0.9f), CircleShape)
                         )
@@ -902,6 +1195,7 @@ private fun TopHeaderBar(
                     borderColor = palette.primaryAccent.copy(alpha = 0.65f),
                     testTag = "palette_cycle_button",
                     onClick = onCyclePalette,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Row(
@@ -910,14 +1204,14 @@ private fun TopHeaderBar(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(13.dp)
+                                    .size(if (compact) 11.dp else 13.dp)
                                     .clip(CircleShape)
                                     .background(palette.primaryBright)
                                     .border(1.dp, palette.bgBottom, CircleShape)
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(13.dp)
+                                    .size(if (compact) 11.dp else 13.dp)
                                     .clip(CircleShape)
                                     .background(palette.secondaryAccent)
                                     .border(1.dp, palette.bgBottom, CircleShape)
@@ -944,13 +1238,14 @@ private fun TopHeaderBar(
                     },
                     testTag = "multiplayer_button",
                     onClick = onOpenMultiplayer,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Icon(
                             imageVector = Icons.Rounded.SportsEsports,
                             contentDescription = stringResource(R.string.cd_multiplayer_button),
                             tint = if (isMultiplayerActive) palette.hitColor else palette.primaryBright,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                         )
                     }
                 )
@@ -963,13 +1258,14 @@ private fun TopHeaderBar(
                     borderColor = palette.border.copy(alpha = 0.5f),
                     testTag = "cosmetics_button",
                     onClick = onOpenCosmetics,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = stringResource(R.string.cd_cosmetics_button),
                             tint = palette.primaryBright,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                         )
                     }
                 )
@@ -982,13 +1278,14 @@ private fun TopHeaderBar(
                     borderColor = palette.border.copy(alpha = 0.4f),
                     testTag = "restart_button",
                     onClick = onRestart,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.cd_restart_button),
                             tint = palette.textPrimary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                         )
                     }
                 )
@@ -1001,13 +1298,14 @@ private fun TopHeaderBar(
                     borderColor = palette.border.copy(alpha = 0.4f),
                     testTag = "settings_button",
                     onClick = onOpenSettings,
+                    compact = compact,
                     modifier = Modifier.weight(1f),
                     iconContent = {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
                             contentDescription = stringResource(R.string.cd_settings_button),
                             tint = palette.textPrimary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                         )
                     }
                 )
@@ -1025,35 +1323,45 @@ private fun HeaderActionSlot(
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     iconContent: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .heightIn(min = if (compact) 42.dp else 48.dp)
+            .clip(RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(9.dp),
         color = containerColor,
         border = BorderStroke(0.75.dp, borderColor)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 3.dp, vertical = 5.dp),
+            modifier = Modifier.padding(
+                horizontal = 2.dp,
+                vertical = if (compact) 3.dp else 5.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         ) {
             Box(
-                modifier = Modifier.height(21.dp),
+                modifier = Modifier.height(if (compact) 18.dp else 21.dp),
                 contentAlignment = Alignment.Center
             ) {
                 iconContent()
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = androidx.compose.ui.unit.TextUnit(
+                        if (compact) 9.5f else 11f,
+                        androidx.compose.ui.unit.TextUnitType.Sp
+                    )
+                ),
                 fontWeight = FontWeight.Bold,
                 color = labelColor,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1070,25 +1378,29 @@ private fun ModeAndRingBar(
     palette: AppPalette,
     onTargetRingSelected: (TargetRing) -> Unit,
     onModeSelected: (PlayMode) -> Unit,
-    onToggleTimedMode: () -> Unit
+    onToggleTimedMode: () -> Unit,
+    compact: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Doubles | Trebles Switcher
         Surface(
+            modifier = if (compact) Modifier.weight(1.15f) else Modifier,
             shape = RoundedCornerShape(50),
             color = palette.surface,
-            border = BorderStroke(1.25.dp, palette.border)
+            border = BorderStroke(1.dp, palette.border)
         ) {
-            Row(modifier = Modifier.padding(3.dp)) {
+            Row(modifier = Modifier.padding(2.dp)) {
                 ModePillButton(
                     label = stringResource(R.string.ring_doubles),
                     selected = targetRing == TargetRing.DOUBLES,
                     palette = palette,
                     testTag = "ring_doubles_button",
+                    compact = compact,
+                    modifier = if (compact) Modifier.weight(1f) else Modifier,
                     onClick = { onTargetRingSelected(TargetRing.DOUBLES) }
                 )
                 ModePillButton(
@@ -1097,6 +1409,8 @@ private fun ModeAndRingBar(
                     locked = !isProUnlocked,
                     palette = palette,
                     testTag = "ring_trebles_button",
+                    compact = compact,
+                    modifier = if (compact) Modifier.weight(1f) else Modifier,
                     onClick = { onTargetRingSelected(TargetRing.TREBLES) }
                 )
             }
@@ -1105,44 +1419,58 @@ private fun ModeAndRingBar(
         // Timed Mode Quick Pill
         Surface(
             shape = RoundedCornerShape(50),
-            color = if (isTimedMode) palette.primaryDim.copy(alpha = 0.6f) else palette.surface,
-            border = BorderStroke(1.25.dp, if (isTimedMode) palette.primaryAccent else palette.border),
+            color = if (isTimedMode) palette.primaryDim.copy(alpha = 0.65f) else palette.surface,
+            border = BorderStroke(1.dp, if (isTimedMode) palette.primaryAccent else palette.border),
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .clickable(onClick = onToggleTimedMode)
                 .testTag("timed_mode_quick_toggle")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 5.dp else 6.dp
+                ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Timer,
                     contentDescription = stringResource(R.string.settings_timed_mode_title),
                     tint = if (isTimedMode) palette.primaryBright else palette.textMuted,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(if (compact) 13.dp else 15.dp)
                 )
                 Text(
                     text = if (isTimedMode) "${timeLimitSeconds}s" else stringResource(R.string.stat_timed_mode_badge),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (isTimedMode) palette.primaryBright else palette.textMuted
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = androidx.compose.ui.unit.TextUnit(
+                            if (compact) 10.5f else 11.5f,
+                            androidx.compose.ui.unit.TextUnitType.Sp
+                        ),
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = if (isTimedMode) palette.primaryBright else palette.textMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
 
         // Scorer | Throw Switcher
         Surface(
+            modifier = if (compact) Modifier.weight(1.05f) else Modifier,
             shape = RoundedCornerShape(50),
             color = palette.surface,
-            border = BorderStroke(1.25.dp, palette.border)
+            border = BorderStroke(1.dp, palette.border)
         ) {
-            Row(modifier = Modifier.padding(3.dp)) {
+            Row(modifier = Modifier.padding(2.dp)) {
                 ModePillButton(
                     label = stringResource(R.string.mode_scorer),
                     selected = playMode == PlayMode.SCORER,
                     palette = palette,
                     testTag = "mode_scorer_button",
+                    compact = compact,
+                    modifier = if (compact) Modifier.weight(1f) else Modifier,
                     onClick = { onModeSelected(PlayMode.SCORER) }
                 )
                 ModePillButton(
@@ -1150,6 +1478,8 @@ private fun ModeAndRingBar(
                     selected = playMode == PlayMode.THROW_ARCADE,
                     palette = palette,
                     testTag = "mode_throw_button",
+                    compact = compact,
+                    modifier = if (compact) Modifier.weight(1f) else Modifier,
                     onClick = { onModeSelected(PlayMode.THROW_ARCADE) }
                 )
             }
@@ -1164,30 +1494,44 @@ private fun ModePillButton(
     testTag: String,
     palette: AppPalette,
     onClick: () -> Unit,
-    locked: Boolean = false
+    modifier: Modifier = Modifier,
+    locked: Boolean = false,
+    compact: Boolean = false
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(if (selected) palette.primaryAccent else palette.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .padding(
+                horizontal = if (compact) 6.dp else 14.dp,
+                vertical = if (compact) 5.dp else 7.dp
+            )
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleSmall,
+            style = if (compact) {
+                MaterialTheme.typography.labelSmall.copy(
+                    fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)
+                )
+            } else {
+                MaterialTheme.typography.titleSmall
+            },
             fontWeight = FontWeight.Bold,
-            color = if (selected) palette.bgBottom else palette.textMuted
+            color = if (selected) palette.bgBottom else palette.textMuted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
         if (locked) {
             Icon(
                 imageVector = Icons.Rounded.Lock,
                 contentDescription = stringResource(R.string.cd_pro_locked),
                 tint = if (selected) palette.bgBottom else palette.primaryAccent,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(if (compact) 11.dp else 14.dp)
             )
         }
     }
@@ -1204,109 +1548,117 @@ private fun StatsRibbonAndProgress(
     state: GameUiState,
     palette: AppPalette,
     onSequenceClick: () -> Unit,
-    onOpenRecords: () -> Unit
+    onOpenRecords: () -> Unit,
+    compact: Boolean = false
 ) {
+    val timeLabel = if (state.settings.isTimedMode) {
+        stringResource(R.string.stat_time_remaining_label)
+    } else {
+        stringResource(R.string.stat_time_label)
+    }
+    val timeValue = if (state.settings.isTimedMode) {
+        HighScoreRepository.formatDuration(state.remainingTimeSeconds)
+    } else {
+        HighScoreRepository.formatDuration(state.elapsedSeconds)
+    }
+    val timeColor = if (state.settings.isTimedMode && (state.isTimeExpired || state.isTimeRunningLow)) {
+        palette.missColor
+    } else {
+        palette.textPrimary
+    }
+    val paceDelta = state.ghostPaceDeltaVsBest()
+    val bestSummaryText = state.activeModeHighScores.bestDarts?.let { "${it}d" }
+        ?: state.activeModeHighScores.bestTimeSeconds?.let {
+            HighScoreRepository.formatDuration(it)
+        }
+        ?: state.activeModeHighScores.bestHitStreak.takeIf { it > 0 }?.let { "${it}🔥" }
+        ?: "—"
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(if (compact) 12.dp else 14.dp))
             .clickable(onClick = onSequenceClick)
             .testTag("stats_ribbon"),
-        shape = MaterialTheme.shapes.medium,
-        color = palette.surface,
-        border = BorderStroke(1.25.dp, palette.primaryAccent.copy(alpha = 0.55f))
+        shape = RoundedCornerShape(if (compact) 12.dp else 14.dp),
+        color = palette.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.45f))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(
+                horizontal = if (compact) 8.dp else 12.dp,
+                vertical = if (compact) 6.dp else 10.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 10.dp)
         ) {
-            // Enlarged Top Scoreboard Tiles - completely unique metrics (Accuracy, Time, Streak, Darts, Pace, Records)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatChip(
-                    label = stringResource(R.string.stat_accuracy_label),
-                    value = "${state.accuracyPercent}%",
-                    valueColor = if (state.accuracyPercent >= 50) palette.hitColor else palette.primaryBright,
-                    palette = palette,
-                    modifier = Modifier.weight(1f)
-                )
-                val timeLabel = if (state.settings.isTimedMode) {
-                    stringResource(R.string.stat_time_remaining_label)
-                } else {
-                    stringResource(R.string.stat_time_label)
-                }
-                val timeValue = if (state.settings.isTimedMode) {
-                    HighScoreRepository.formatDuration(state.remainingTimeSeconds)
-                } else {
-                    HighScoreRepository.formatDuration(state.elapsedSeconds)
-                }
-                val timeColor = if (state.settings.isTimedMode && (state.isTimeExpired || state.isTimeRunningLow)) {
-                    palette.missColor
-                } else {
-                    palette.textPrimary
-                }
-                StatChip(
-                    label = timeLabel,
-                    value = timeValue,
-                    valueColor = timeColor,
-                    palette = palette,
-                    modifier = Modifier.weight(1.1f)
-                )
-                StatChip(
-                    label = stringResource(R.string.stat_streak_label),
-                    value = if (state.currentHitStreak >= 2) "${state.currentHitStreak}🔥" else "${state.currentHitStreak}",
-                    valueColor = if (state.currentHitStreak >= 2) palette.hitColor else palette.textPrimary,
-                    palette = palette,
-                    modifier = Modifier.weight(0.95f)
-                )
-                StatChip(
-                    label = stringResource(R.string.stat_darts_label),
-                    value = "${state.totalDartsThrown}",
-                    valueColor = palette.textPrimary,
-                    palette = palette,
-                    modifier = Modifier.weight(0.95f)
-                )
-
-                val paceDelta = state.ghostPaceDeltaVsBest()
-                if (paceDelta != null) {
-                    val paceText = when {
-                        paceDelta < 0 -> "${paceDelta}d"
-                        paceDelta == 0 -> "EVEN"
-                        else -> "+${paceDelta}d"
-                    }
-                    val paceColor = when {
-                        paceDelta <= 0 -> palette.hitColor
-                        else -> palette.missColor
-                    }
-                    StatChip(
-                        label = stringResource(R.string.stat_pace_label),
-                        value = paceText,
-                        valueColor = paceColor,
+            if (compact) {
+                // Sleek divider-separated inline mobile scoreboard (zero nested-card clutter or clipping)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CompactInlineStat(
+                        label = stringResource(R.string.stat_accuracy_label),
+                        value = "${state.accuracyPercent}%",
+                        valueColor = if (state.accuracyPercent >= 50) palette.hitColor else palette.primaryBright,
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatHairlineDivider(palette)
+                    CompactInlineStat(
+                        label = if (state.settings.isTimedMode) {
+                            stringResource(R.string.stat_time_left_short)
+                        } else {
+                            timeLabel
+                        },
+                        value = timeValue,
+                        valueColor = timeColor,
+                        palette = palette,
+                        modifier = Modifier.weight(1.15f)
+                    )
+                    StatHairlineDivider(palette)
+                    CompactInlineStat(
+                        label = stringResource(R.string.stat_streak_label),
+                        value = if (state.currentHitStreak >= 2) "${state.currentHitStreak}🔥" else "${state.currentHitStreak}",
+                        valueColor = if (state.currentHitStreak >= 2) palette.hitColor else palette.textPrimary,
                         palette = palette,
                         modifier = Modifier.weight(0.95f)
                     )
-                }
-
-                // Prominent Personal Records Trophy Card
-                Surface(
-                    modifier = Modifier
-                        .heightIn(min = 46.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onOpenRecords)
-                        .testTag("records_ribbon_button"),
-                    shape = RoundedCornerShape(10.dp),
-                    color = palette.primaryDim.copy(alpha = 0.85f),
-                    border = BorderStroke(1.25.dp, palette.primaryAccent)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    StatHairlineDivider(palette)
+                    CompactInlineStat(
+                        label = stringResource(R.string.stat_darts_label),
+                        value = "${state.totalDartsThrown}",
+                        valueColor = palette.textPrimary,
+                        palette = palette,
+                        modifier = Modifier.weight(0.85f)
+                    )
+                    if (paceDelta != null) {
+                        StatHairlineDivider(palette)
+                        CompactInlineStat(
+                            label = stringResource(R.string.stat_pace_label),
+                            value = when {
+                                paceDelta < 0 -> "${paceDelta}d"
+                                paceDelta == 0 -> "0d"
+                                else -> "+${paceDelta}d"
+                            },
+                            valueColor = if (paceDelta <= 0) palette.hitColor else palette.missColor,
+                            palette = palette,
+                            modifier = Modifier.weight(0.85f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(5.dp))
+                    // Compact Records Trophy Pill
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onOpenRecords)
+                            .testTag("records_ribbon_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = palette.primaryDim.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, palette.primaryAccent)
                     ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
@@ -1317,27 +1669,110 @@ private fun StatsRibbonAndProgress(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = stringResource(R.string.stat_best_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.primaryBright
+                                text = bestSummaryText,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.textPrimary,
+                                maxLines = 1
                             )
                         }
-                        Text(
-                            text = state.activeModeHighScores.bestDarts?.let { "${it}d" }
-                                ?: state.activeModeHighScores.bestTimeSeconds?.let {
-                                    HighScoreRepository.formatDuration(it)
-                                }
-                                ?: state.activeModeHighScores.bestHitStreak.takeIf { it > 0 }?.let { "${it}🔥" }
-                                ?: "—",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.textPrimary
+                    }
+                }
+            } else {
+                // Wide/tablet boxed scoreboard tiles
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatChip(
+                        label = stringResource(R.string.stat_accuracy_label),
+                        value = "${state.accuracyPercent}%",
+                        valueColor = if (state.accuracyPercent >= 50) palette.hitColor else palette.primaryBright,
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatChip(
+                        label = timeLabel,
+                        value = timeValue,
+                        valueColor = timeColor,
+                        palette = palette,
+                        modifier = Modifier.weight(1.1f)
+                    )
+                    StatChip(
+                        label = stringResource(R.string.stat_streak_label),
+                        value = if (state.currentHitStreak >= 2) "${state.currentHitStreak}🔥" else "${state.currentHitStreak}",
+                        valueColor = if (state.currentHitStreak >= 2) palette.hitColor else palette.textPrimary,
+                        palette = palette,
+                        modifier = Modifier.weight(0.95f)
+                    )
+                    StatChip(
+                        label = stringResource(R.string.stat_darts_label),
+                        value = "${state.totalDartsThrown}",
+                        valueColor = palette.textPrimary,
+                        palette = palette,
+                        modifier = Modifier.weight(0.95f)
+                    )
+                    if (paceDelta != null) {
+                        val paceText = when {
+                            paceDelta < 0 -> "${paceDelta}d"
+                            paceDelta == 0 -> "EVEN"
+                            else -> "+${paceDelta}d"
+                        }
+                        val paceColor = if (paceDelta <= 0) palette.hitColor else palette.missColor
+                        StatChip(
+                            label = stringResource(R.string.stat_pace_label),
+                            value = paceText,
+                            valueColor = paceColor,
+                            palette = palette,
+                            modifier = Modifier.weight(0.95f)
                         )
+                    }
+
+                    // Prominent Personal Records Trophy Card
+                    Surface(
+                        modifier = Modifier
+                            .heightIn(min = 46.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onOpenRecords)
+                            .testTag("records_ribbon_button"),
+                        shape = RoundedCornerShape(10.dp),
+                        color = palette.primaryDim.copy(alpha = 0.85f),
+                        border = BorderStroke(1.25.dp, palette.primaryAccent)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.EmojiEvents,
+                                    contentDescription = stringResource(R.string.cd_records_button),
+                                    tint = palette.primaryBright,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.stat_best_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.primaryBright
+                                )
+                            }
+                            Text(
+                                text = bestSummaryText,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.textPrimary
+                            )
+                        }
                     }
                 }
             }
 
-            // Enlarged Live 10-Stage Opposite-Ring + Bullseye Sequence Strip
+            // Live 10-Stage Opposite-Ring + Bullseye Sequence Strip
             TargetSequenceStrip(
                 stages = state.stages,
                 currentStageIndex = state.currentStageIndex,
@@ -1346,10 +1781,56 @@ private fun StatsRibbonAndProgress(
                 targetRing = state.settings.targetRing,
                 isGameComplete = state.isGameComplete,
                 onStageStripClick = onSequenceClick,
-                palette = palette
+                palette = palette,
+                compact = compact
             )
         }
     }
+}
+
+@Composable
+private fun CompactInlineStat(
+    label: String,
+    value: String,
+    valueColor: androidx.compose.ui.graphics.Color,
+    palette: AppPalette,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp)
+            ),
+            color = palette.textMuted,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = androidx.compose.ui.unit.TextUnit(13.5f, androidx.compose.ui.unit.TextUnitType.Sp)
+            ),
+            fontWeight = FontWeight.ExtraBold,
+            color = valueColor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun StatHairlineDivider(palette: AppPalette) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(22.dp)
+            .background(palette.border.copy(alpha = 0.65f))
+    )
 }
 
 @Composable
@@ -1389,7 +1870,11 @@ private fun StatChip(
 }
 
 @Composable
-private fun FeedbackBanner(state: GameUiState, palette: AppPalette) {
+private fun FeedbackBanner(
+    state: GameUiState,
+    palette: AppPalette,
+    compact: Boolean = false
+) {
     val event = state.lastFeedback
     val (text, bg, border, fg) = when (event) {
         is FeedbackEvent.LineCleared -> Quad(
@@ -1532,7 +2017,7 @@ private fun FeedbackBanner(state: GameUiState, palette: AppPalette) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 28.dp)
+                .heightIn(min = if (compact) 24.dp else 28.dp)
                 .testTag("feedback_banner"),
             shape = RoundedCornerShape(50),
             color = bg,
@@ -1541,16 +2026,90 @@ private fun FeedbackBanner(state: GameUiState, palette: AppPalette) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = if (compact) 3.dp else 5.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = displayText,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = androidx.compose.ui.unit.TextUnit(
+                            if (compact) 11f else 12f,
+                            androidx.compose.ui.unit.TextUnitType.Sp
+                        )
+                    ),
                     fontWeight = FontWeight.SemiBold,
                     color = fg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyStreakCornerPill(
+    state: GameUiState,
+    palette: AppPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val todayEpoch = state.dailyChallenge.dayEpoch
+    val isClearedToday = state.dailyProgress.isTodayChallengeCleared(todayEpoch)
+    val activeStreak = state.dailyProgress.effectiveCurrentStreak(todayEpoch)
+    val isLiveDaily = state.isDailyChallengeRun
+
+    val accentColor = when {
+        isClearedToday -> palette.hitColor
+        isLiveDaily -> palette.primaryBright
+        else -> palette.primaryAccent
+    }
+    val containerColor = when {
+        isClearedToday -> palette.hitDeep.copy(alpha = 0.90f)
+        isLiveDaily -> palette.primaryDim.copy(alpha = 0.94f)
+        else -> palette.surface.copy(alpha = 0.90f)
+    }
+    val label = when {
+        isLiveDaily -> stringResource(R.string.daily_pill_active)
+        activeStreak > 0 -> "${stringResource(R.string.daily_pill_label)} • ${activeStreak}d"
+        else -> stringResource(R.string.daily_pill_label)
+    }
+    val openDesc = stringResource(R.string.cd_open_daily_challenge)
+
+    Box(
+        modifier = modifier
+            .widthIn(min = 48.dp)
+            .heightIn(min = 48.dp)
+            .clickable(
+                onClickLabel = openDesc,
+                onClick = onClick
+            )
+            .testTag("daily_challenge_pill"),
+        contentAlignment = Alignment.TopStart
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = containerColor,
+            border = BorderStroke(1.dp, accentColor.copy(alpha = if (isLiveDaily || isClearedToday) 0.95f else 0.7f)),
+            shadowElevation = 3.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = if (isClearedToday) Icons.Rounded.CheckCircle else Icons.Rounded.LocalFireDepartment,
+                    contentDescription = openDesc,
+                    tint = accentColor,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isClearedToday || isLiveDaily) accentColor else palette.textPrimary,
+                    maxLines = 1
                 )
             }
         }

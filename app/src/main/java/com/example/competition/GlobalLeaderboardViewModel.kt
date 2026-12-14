@@ -57,7 +57,8 @@ class GlobalLeaderboardViewModel(
     fun syncAllLocalRecords(
         records: HighScoreRecords,
         character: ThrowCharacter,
-        registeredPubName: String = ""
+        registeredPubName: String = "",
+        displayNameOverride: String? = null
     ) {
         val hasAny = records.doubles.gamesCompleted > 0 ||
             records.doubles.bestHitStreak > 0 ||
@@ -65,20 +66,22 @@ class GlobalLeaderboardViewModel(
             records.trebles.bestHitStreak > 0
         if (!hasAny) return
 
+        val effectiveName = displayNameOverride?.trim()?.takeIf { it.isNotEmpty() } ?: displayName
+
         viewModelScope.launch {
             _syncStatus.value = CloudSyncStatus.Syncing
             val doublesResult = repository.syncPersonalBest(
                 ring = TargetRing.DOUBLES,
                 localScores = records.doubles,
                 character = character,
-                displayName = displayName,
+                displayName = effectiveName,
                 registeredPubName = registeredPubName
             )
             val treblesResult = repository.syncPersonalBest(
                 ring = TargetRing.TREBLES,
                 localScores = records.trebles,
                 character = character,
-                displayName = displayName,
+                displayName = effectiveName,
                 registeredPubName = registeredPubName
             )
             val failure = doublesResult.exceptionOrNull() ?: treblesResult.exceptionOrNull()
@@ -120,6 +123,44 @@ class GlobalLeaderboardViewModel(
                 _syncStatus.value = CloudSyncStatus.Error(
                     failure.localizedMessage ?: "Couldn't submit video challenge."
                 )
+            } else {
+                _syncStatus.value = CloudSyncStatus.Synced
+                onSuccess()
+            }
+        }
+    }
+
+    fun submitRecordedCircuitAttempt(
+        ring: TargetRing,
+        customDisplayName: String,
+        youtubeUrlInput: String,
+        venueType: ChallengeVenueType,
+        venueName: String,
+        attemptDarts: Int,
+        attemptTimeSeconds: Long,
+        character: ThrowCharacter,
+        localScores: com.example.game.ModeHighScores,
+        onSuccess: () -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _syncStatus.value = CloudSyncStatus.Syncing
+            val result = repository.submitRecordedCircuitAttempt(
+                ring = ring,
+                displayName = customDisplayName,
+                character = character,
+                youtubeUrlInput = youtubeUrlInput,
+                venueType = venueType,
+                venueName = venueName,
+                attemptDarts = attemptDarts.toLong(),
+                attemptTimeSeconds = attemptTimeSeconds,
+                localScores = localScores
+            )
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                val msg = failure.localizedMessage ?: "Couldn't submit recorded attempt."
+                _syncStatus.value = CloudSyncStatus.Error(msg)
+                onError(msg)
             } else {
                 _syncStatus.value = CloudSyncStatus.Synced
                 onSuccess()

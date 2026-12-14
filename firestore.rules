@@ -50,7 +50,7 @@ service cloud.firestore {
 
       return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
-             data.characterId is string && data.characterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.characterId is string && data.characterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
              data.targetRing is string && data.targetRing in ['DOUBLES', 'TREBLES'] &&
              data.visibility is string && data.visibility == 'GLOBAL' &&
              data.bestDarts is int &&
@@ -96,7 +96,7 @@ service cloud.firestore {
              data.sweepDirection is string && data.sweepDirection in ['CLOCKWISE', 'COUNTER_CLOCKWISE'] &&
              data.hostId is string && isValidId(data.hostId) &&
              data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40 &&
-             data.hostCharacterId is string && data.hostCharacterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.hostCharacterId is string && data.hostCharacterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
              data.hostStageIndex is int && data.hostStageIndex >= 0 && data.hostStageIndex <= 9 &&
              data.hostClearedCount is int && data.hostClearedCount >= 0 && data.hostClearedCount <= 3 &&
              data.hostTotalDarts is int && data.hostTotalDarts >= 0 && data.hostTotalDarts <= 5000 &&
@@ -104,7 +104,7 @@ service cloud.firestore {
              data.hostFinished is bool &&
              data.guestId is string && data.guestId.size() <= 128 &&
              data.guestName is string && data.guestName.size() <= 40 &&
-             data.guestCharacterId is string && data.guestCharacterId in ['MAYA', 'BARON', 'VIPER', 'CHROME'] &&
+             data.guestCharacterId is string && data.guestCharacterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
              data.guestStageIndex is int && data.guestStageIndex >= 0 && data.guestStageIndex <= 9 &&
              data.guestClearedCount is int && data.guestClearedCount >= 0 && data.guestClearedCount <= 3 &&
              data.guestTotalDarts is int && data.guestTotalDarts >= 0 && data.guestTotalDarts <= 5000 &&
@@ -339,6 +339,115 @@ service cloud.firestore {
                        ]);
 
       allow delete: if false;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.characterId is string && data.characterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
+             data.homePub is string && data.homePub.size() <= 60 &&
+             data.location is string && data.location.size() <= 50 &&
+             data.dartSetup is string && data.dartSetup.size() <= 60 &&
+             data.bio is string && data.bio.size() <= 180 &&
+             data.visibility is string && data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /player_profiles/{userId} {
+      // Any signed-in player can inspect any competitor's public profile (including checking if one exists yet)
+      allow get: if isSignedIn() && isValidId(userId) && (
+        resource == null ||
+        existing().visibility == 'PUBLIC' ||
+        existing().userId == request.auth.uid
+      );
+
+      // List queries must explicitly filter by visibility == 'PUBLIC'
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+
+      // Create: strictly owner-only, doc ID == auth UID, exact allowlisted schema keys
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'characterId', 'homePub',
+                         'location', 'dartSetup', 'bio', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'characterId', 'homePub',
+                         'location', 'dartSetup', 'bio', 'visibility',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      // Update: owner-only, validation-first, immutable userId/visibility/createdAt, strict affectedKeys allowlist
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       userId == request.auth.uid &&
+                       isValidPlayerProfile(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'characterId', 'homePub', 'location',
+                         'dartSetup', 'bio', 'updatedAt'
+                       ]);
+
+      // Delete: owner-only so a player can remove their own profile
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       existing().userId == request.auth.uid;
+    }
+
+    function isValidFriendConnection(data, ownerUid, friendUid) {
+      return isValidId(ownerUid) &&
+             isValidId(friendUid) &&
+             ownerUid != friendUid &&
+             data.friendUserId is string && data.friendUserId == friendUid &&
+             data.friendDisplayName is string && data.friendDisplayName.size() >= 1 && data.friendDisplayName.size() <= 40 &&
+             data.friendCharacterId is string && data.friendCharacterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
+             data.addedAt is timestamp && data.addedAt <= request.time;
+    }
+
+    match /users/{userId}/friends/{friendId} {
+      // Strictly owner-isolated friend list
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(friendId) && request.auth.uid == userId;
+
+      // Owner-isolated list scoped by {userId} wildcard (safe on empty subcollections)
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // Create: owner adds a distinct friend with exact allowlisted schema keys
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(friendId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'friendUserId', 'friendDisplayName', 'friendCharacterId', 'addedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'friendUserId', 'friendDisplayName', 'friendCharacterId', 'addedAt'
+                       ]) &&
+                       isValidFriendConnection(incoming(), userId, friendId);
+
+      // Update: validation-first, owner-only, immutable friendUserId & addedAt
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(friendId) &&
+                       request.auth.uid == userId &&
+                       isValidFriendConnection(incoming(), userId, friendId) &&
+                       incoming().friendUserId == existing().friendUserId &&
+                       incoming().addedAt == existing().addedAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'friendDisplayName', 'friendCharacterId'
+                       ]);
+
+      // Delete: owner can remove a friend from their Friends Leaderboard
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(friendId) &&
+                       request.auth.uid == userId;
     }
   }
 }

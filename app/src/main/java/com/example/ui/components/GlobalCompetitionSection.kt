@@ -26,15 +26,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalBar
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Timer
@@ -81,8 +86,13 @@ import com.example.competition.ChallengeVenueType
 import com.example.competition.CloudSyncStatus
 import com.example.competition.CompetitionRanker
 import com.example.competition.CompetitionSortMetric
+import com.example.competition.FriendActionStatus
+import com.example.competition.FriendDirectoryCandidate
+import com.example.competition.FriendsUiState
+import com.example.competition.FriendsViewModel
 import com.example.competition.GlobalLeaderboardEntry
 import com.example.competition.GlobalLeaderboardViewModel
+import com.example.competition.LeaderboardTimeComparator
 import com.example.competition.LeaderboardUiState
 import com.example.competition.Top8QuarterFinalMatch
 import com.example.competition.YouTubeUrlHelper
@@ -92,6 +102,10 @@ import com.example.game.HighScoreRepository
 import com.example.game.ModeHighScores
 import com.example.game.TargetRing
 import com.example.game.ThrowCharacter
+import com.example.practice.RecordedCircuitAttempt
+import com.example.profile.PlayerProfileUiState
+import com.example.profile.PlayerProfileViewModel
+import com.example.ui.theme.AppPalette
 import com.example.ui.theme.BrassGold
 import com.example.ui.theme.BrassGoldBright
 import com.example.ui.theme.BrassGoldDim
@@ -263,32 +277,120 @@ fun GlobalCompetitionSignInCard(
 @Composable
 fun GlobalCompetitionLeaderboard(
     leaderboardViewModel: GlobalLeaderboardViewModel,
+    friendsViewModel: FriendsViewModel? = null,
+    profileViewModel: PlayerProfileViewModel?,
     selectedRing: TargetRing,
+    isFriendsScope: Boolean = false,
+    isPubLeagueScope: Boolean = false,
     localRecords: HighScoreRecords,
     selectedCharacter: ThrowCharacter,
+    savedPubName: String = "",
+    palette: AppPalette = AppPalette.CLASSIC_BRASS,
+    lastRecordedAttempt: RecordedCircuitAttempt? = null,
+    onOpenMyProfile: () -> Unit = {},
+    onOpenPubTeamPack: () -> Unit = {},
+    onOpenLiveCamera: () -> Unit = {},
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
     val doublesState by leaderboardViewModel.doublesLeaderboard.collectAsStateWithLifecycle()
     val treblesState by leaderboardViewModel.treblesLeaderboard.collectAsStateWithLifecycle()
     val syncStatus by leaderboardViewModel.syncStatus.collectAsStateWithLifecycle()
+    val friendsState = friendsViewModel?.friendsState?.collectAsStateWithLifecycle()?.value
+    val friendActionStatus = friendsViewModel?.actionStatus?.collectAsStateWithLifecycle()?.value
+        ?: FriendActionStatus.Idle
+    val myProfileState = profileViewModel?.myProfileState?.collectAsStateWithLifecycle()?.value
+    val inspectedPlayer = profileViewModel?.inspectedPlayer?.collectAsStateWithLifecycle()?.value
+    val myCustomProfile = (myProfileState as? PlayerProfileUiState.Ready)?.profile
 
-    var sortMetric by remember { mutableStateOf(CompetitionSortMetric.FEWEST_DARTS) }
+    val friendsList = (friendsState as? FriendsUiState.Ready)?.friends.orEmpty()
+    val friendIds = remember(friendsList) { friendsList.mapTo(HashSet()) { it.friendUserId } }
+
+    var sortMetric by remember { mutableStateOf(CompetitionSortMetric.FASTEST_TIME) }
     var subView by remember { mutableStateOf(CompetitionSubView.STANDINGS) }
     var videoVerifiedOnly by remember { mutableStateOf(false) }
     var showVideoSubmitDialog by remember { mutableStateOf(false) }
     var confirmWithdrawArmed by remember { mutableStateOf(false) }
 
     val activeState = if (selectedRing == TargetRing.DOUBLES) doublesState else treblesState
-    val rankedEntries = remember(activeState, sortMetric, videoVerifiedOnly) {
-        when (activeState) {
-            is LeaderboardUiState.Success -> CompetitionRanker.rankEntries(
-                entries = activeState.entries,
-                sortBy = sortMetric,
-                videoVerifiedOnly = videoVerifiedOnly
+    val allGlobalEntriesForRing = (activeState as? LeaderboardUiState.Success)?.entries.orEmpty()
+
+    val globalDirectoryCandidates = remember(doublesState, treblesState) {
+        val doubles = (doublesState as? LeaderboardUiState.Success)?.entries.orEmpty()
+        val trebles = (treblesState as? LeaderboardUiState.Success)?.entries.orEmpty()
+        val byUser = LinkedHashMap<String, FriendDirectoryCandidate>()
+        doubles.forEach { entry ->
+            byUser[entry.userId] = FriendDirectoryCandidate(
+                userId = entry.userId,
+                displayName = entry.displayName,
+                character = entry.characterOrDefault(),
+                homePub = entry.venueName,
+                bestDoublesTimeSeconds = entry.bestTimeSeconds.takeIf { it > 0L },
+                bestTreblesTimeSeconds = null
             )
-            else -> emptyList()
         }
+        trebles.forEach { entry ->
+            val existing = byUser[entry.userId]
+            if (existing == null) {
+                byUser[entry.userId] = FriendDirectoryCandidate(
+                    userId = entry.userId,
+                    displayName = entry.displayName,
+                    character = entry.characterOrDefault(),
+                    homePub = entry.venueName,
+                    bestDoublesTimeSeconds = null,
+                    bestTreblesTimeSeconds = entry.bestTimeSeconds.takeIf { it > 0L }
+                )
+            } else {
+                byUser[entry.userId] = existing.copy(
+                    bestTreblesTimeSeconds = entry.bestTimeSeconds.takeIf { it > 0L },
+                    homePub = existing.homePub.ifBlank { entry.venueName }
+                )
+            }
+        }
+        byUser.values.toList()
+    }
+
+    val friendsSnapshot = remember(
+        allGlobalEntriesForRing,
+        friendsList,
+        leaderboardViewModel.currentUserId,
+        sortMetric,
+        videoVerifiedOnly
+    ) {
+        LeaderboardTimeComparator.buildFriendsSnapshot(
+            allGlobalEntries = allGlobalEntriesForRing,
+            friends = friendsList,
+            currentUserId = leaderboardViewModel.currentUserId,
+            sortMetric = sortMetric,
+            videoVerifiedOnly = videoVerifiedOnly
+        )
+    }
+
+    val rankedEntries = remember(
+        isFriendsScope,
+        friendsSnapshot,
+        activeState,
+        sortMetric,
+        videoVerifiedOnly
+    ) {
+        if (isFriendsScope) {
+            friendsSnapshot.rankedEntries
+        } else {
+            when (activeState) {
+                is LeaderboardUiState.Success -> CompetitionRanker.rankEntries(
+                    entries = activeState.entries,
+                    sortBy = sortMetric,
+                    videoVerifiedOnly = videoVerifiedOnly
+                )
+                else -> emptyList()
+            }
+        }
+    }
+    val paceSummary = remember(rankedEntries, leaderboardViewModel.currentUserId) {
+        LeaderboardTimeComparator.buildUserPaceSummary(
+            rankedEntries = rankedEntries,
+            currentUserId = leaderboardViewModel.currentUserId
+        )
     }
     val top8SeedEntries = remember(activeState, sortMetric) {
         when (activeState) {
@@ -312,6 +414,9 @@ fun GlobalCompetitionLeaderboard(
         CompetitionRanker.rankForUser(rankedEntries, leaderboardViewModel.currentUserId)
     }
     val userHasEntryOnBoard = currentUserEntry != null
+    val effectiveMyName = myCustomProfile?.displayName?.takeIf { it.isNotBlank() }
+        ?: currentUserEntry?.displayName?.takeIf { it.isNotBlank() }
+        ?: leaderboardViewModel.displayName
 
     val openYouTubeUrl: (String) -> Unit = { url ->
         runCatching {
@@ -322,13 +427,59 @@ fun GlobalCompetitionLeaderboard(
         }
     }
 
+    val openInspectForEntry: (GlobalLeaderboardEntry) -> Unit = { entry ->
+        val allDoubles = (doublesState as? LeaderboardUiState.Success)?.entries.orEmpty()
+        val allTrebles = (treblesState as? LeaderboardUiState.Success)?.entries.orEmpty()
+        profileViewModel?.inspectPlayer(
+            userId = entry.userId,
+            fallbackDisplayName = entry.displayName,
+            fallbackCharacter = entry.characterOrDefault(),
+            doublesEntry = allDoubles.firstOrNull { it.userId == entry.userId },
+            treblesEntry = allTrebles.firstOrNull { it.userId == entry.userId }
+        )
+    }
+
+    if (inspectedPlayer != null) {
+        val inspectedIsCurrentUser = inspectedPlayer.userId == leaderboardViewModel.currentUserId
+        val inspectedIsFriend = inspectedPlayer.userId in friendIds
+        PublicPlayerProfileDialog(
+            showcase = inspectedPlayer,
+            isCurrentUser = inspectedIsCurrentUser,
+            isFriend = inspectedIsFriend,
+            palette = palette,
+            onWatchVideo = openYouTubeUrl,
+            onEditMyProfile = onOpenMyProfile,
+            onToggleFriend = if (!inspectedIsCurrentUser && friendsViewModel != null) {
+                {
+                    if (inspectedIsFriend) {
+                        friendsViewModel.removeFriend(
+                            friendUserId = inspectedPlayer.userId,
+                            friendDisplayName = inspectedPlayer.effectiveDisplayName
+                        )
+                    } else {
+                        friendsViewModel.addFriend(
+                            friendUserId = inspectedPlayer.userId,
+                            friendDisplayName = inspectedPlayer.effectiveDisplayName,
+                            friendCharacter = inspectedPlayer.effectiveCharacter
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+            onDismiss = { profileViewModel?.dismissInspectedPlayer() }
+        )
+    }
+
     if (showVideoSubmitDialog) {
         SubmitVideoChallengeDialog(
             selectedRing = selectedRing,
-            defaultDisplayName = currentUserEntry?.displayName?.takeIf { it.isNotBlank() }
+            defaultDisplayName = myCustomProfile?.displayName?.takeIf { it.isNotBlank() }
+                ?: currentUserEntry?.displayName?.takeIf { it.isNotBlank() }
                 ?: leaderboardViewModel.displayName,
             existingEntry = currentUserEntry,
             localModeScores = localRecords.forRing(selectedRing),
+            lastRecordedAttempt = lastRecordedAttempt?.takeIf { it.targetRing == selectedRing },
             isSubmitting = syncStatus is CloudSyncStatus.Syncing,
             errorMessage = (syncStatus as? CloudSyncStatus.Error)?.message,
             onOpenYouTubeApp = {
@@ -386,7 +537,8 @@ fun GlobalCompetitionLeaderboard(
                     Text(
                         text = stringResource(
                             R.string.competition_signed_in_as,
-                            currentUserEntry?.displayName?.takeIf { it.isNotBlank() }
+                            myCustomProfile?.displayName?.takeIf { it.isNotBlank() }
+                                ?: currentUserEntry?.displayName?.takeIf { it.isNotBlank() }
                                 ?: leaderboardViewModel.displayName
                         ),
                         style = MaterialTheme.typography.titleSmall,
@@ -396,7 +548,7 @@ fun GlobalCompetitionLeaderboard(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = if (userRank != null) {
@@ -408,13 +560,42 @@ fun GlobalCompetitionLeaderboard(
                             color = BrassGoldBright
                         )
 
+                        // Edit Player Profile pill
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(OcheSurface.copy(alpha = 0.8f))
+                                .clickable(onClick = onOpenMyProfile)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .testTag("competition_edit_profile_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = stringResource(R.string.cd_open_profile),
+                                tint = BrassGoldBright,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.profile_tap_to_view_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BrassGoldBright
+                            )
+                        }
+
                         // Cloud sync pill
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(OcheSurface.copy(alpha = 0.75f))
                                 .clickable(enabled = syncStatus !is CloudSyncStatus.Syncing) {
-                                    leaderboardViewModel.syncAllLocalRecords(localRecords, selectedCharacter)
+                                    leaderboardViewModel.syncAllLocalRecords(
+                                        records = localRecords,
+                                        character = selectedCharacter,
+                                        registeredPubName = myCustomProfile?.homePub.orEmpty(),
+                                        displayNameOverride = myCustomProfile?.displayName
+                                    )
                                 }
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                                 .testTag("sync_competition_button"),
@@ -465,117 +646,237 @@ fun GlobalCompetitionLeaderboard(
             }
         }
 
-        // Viral YouTube Video Challenge & Monthly Top 8 Live Finals Hero Card
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("monthly_top8_video_challenge_card"),
-            shape = MaterialTheme.shapes.medium,
-            color = OcheSurface,
-            border = BorderStroke(1.dp, YouTubeRed.copy(alpha = 0.75f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = YouTubeRed
+        if (isPubLeagueScope) {
+            when (activeState) {
+                LeaderboardUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 28.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        CircularProgressIndicator(
+                            color = BrassGoldBright,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                is LeaderboardUiState.Error -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = CrimsonMissDeep.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, CrimsonMiss.copy(alpha = 0.6f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Videocam,
+                                imageVector = Icons.Rounded.ErrorOutline,
                                 contentDescription = null,
-                                tint = ChalkIvory,
-                                modifier = Modifier.size(13.dp)
+                                tint = CrimsonMiss,
+                                modifier = Modifier.size(26.dp)
                             )
                             Text(
-                                text = stringResource(R.string.competition_top8_banner_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                text = stringResource(R.string.competition_error_title),
+                                style = MaterialTheme.typography.titleSmall,
                                 color = ChalkIvory
+                            )
+                            Text(
+                                text = activeState.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PewterMuted,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
-
-                Text(
-                    text = stringResource(R.string.competition_top8_banner_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = ChalkIvory
-                )
-
-                Text(
-                    text = stringResource(R.string.competition_top8_banner_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PewterMuted
-                )
-
-                Button(
-                    onClick = { showVideoSubmitDialog = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("open_video_challenge_button"),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = YouTubeRed,
-                        contentColor = ChalkIvory
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Videocam,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(
-                            if (currentUserEntry?.hasVideoProof() == true) {
-                                R.string.competition_update_video_cta
-                            } else {
-                                R.string.competition_submit_video_cta
-                            }
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
+                is LeaderboardUiState.Success -> {
+                    PubLeagueSection(
+                        allGlobalEntries = activeState.entries,
+                        selectedRing = selectedRing,
+                        currentUserId = leaderboardViewModel.currentUserId,
+                        homePubName = myCustomProfile?.homePub?.takeIf { it.isNotBlank() } ?: savedPubName,
+                        palette = palette,
+                        onInspectPlayer = openInspectForEntry,
+                        onWatchVideo = openYouTubeUrl,
+                        onOpenMyProfile = onOpenMyProfile,
+                        onOpenPubTeamPack = onOpenPubTeamPack,
+                        onOpenLiveCamera = onOpenLiveCamera
                     )
                 }
             }
-        }
+        } else {
+        if (isFriendsScope && friendsViewModel != null) {
+            // Friends Hub: My Friend Code (Copy & Share) + Add by Code/Nickname + Quick Add
+            FriendsLeaderboardHubCard(
+                myFriendCode = friendsViewModel.myFriendCode,
+                myDisplayName = effectiveMyName,
+                myUserId = leaderboardViewModel.currentUserId,
+                myBestTimeSeconds = currentUserEntry?.bestTimeSeconds?.takeIf { it > 0L }
+                    ?: localRecords.forRing(selectedRing).bestTimeSeconds,
+                friendIds = friendIds,
+                globalCandidates = globalDirectoryCandidates,
+                actionStatus = friendActionStatus,
+                palette = palette,
+                onAddFriendByQuery = { query, onAdded ->
+                    friendsViewModel.addFriendBySearchOrCode(
+                        rawQuery = query,
+                        globalCandidates = globalDirectoryCandidates,
+                        onAdded = onAdded
+                    )
+                },
+                onQuickAddCandidate = { candidate ->
+                    friendsViewModel.addFriend(
+                        friendUserId = candidate.userId,
+                        friendDisplayName = candidate.displayName,
+                        friendCharacter = candidate.character
+                    )
+                },
+                onClearActionStatus = friendsViewModel::clearActionStatus
+            )
+        } else {
+            // Viral YouTube Video Challenge & Monthly Top 8 Live Finals Hero Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("monthly_top8_video_challenge_card"),
+                shape = MaterialTheme.shapes.medium,
+                color = OcheSurface,
+                border = BorderStroke(1.dp, YouTubeRed.copy(alpha = 0.75f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = YouTubeRed
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Videocam,
+                                    contentDescription = null,
+                                    tint = ChalkIvory,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.competition_top8_banner_badge),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChalkIvory
+                                )
+                            }
+                        }
+                    }
 
-        // View Switcher: Standings | Top 8 Live Bracket
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            MetricFilterChip(
-                icon = Icons.Rounded.EmojiEvents,
-                label = stringResource(R.string.competition_view_standings),
-                selected = subView == CompetitionSubView.STANDINGS,
-                testTag = "competition_tab_standings",
-                modifier = Modifier.weight(1f),
-                onClick = { subView = CompetitionSubView.STANDINGS }
-            )
-            MetricFilterChip(
-                icon = Icons.Rounded.AccountTree,
-                label = stringResource(R.string.competition_view_top8_bracket),
-                selected = subView == CompetitionSubView.TOP_8_BRACKET,
-                testTag = "competition_tab_top8_bracket",
-                modifier = Modifier.weight(1f),
-                onClick = { subView = CompetitionSubView.TOP_8_BRACKET }
-            )
+                    Text(
+                        text = stringResource(R.string.competition_top8_banner_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ChalkIvory
+                    )
+
+                    Text(
+                        text = stringResource(R.string.competition_top8_banner_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PewterMuted
+                    )
+
+                    Button(
+                        onClick = onOpenLiveCamera,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("competition_record_circuit_button"),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = YouTubeRed,
+                            contentColor = ChalkIvory
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Videocam,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.competition_record_circuit_video_cta),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { showVideoSubmitDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 46.dp)
+                            .testTag("open_video_challenge_button"),
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, YouTubeRed.copy(alpha = 0.75f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Upload,
+                            contentDescription = null,
+                            tint = ChalkIvory,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (currentUserEntry?.hasVideoProof() == true) {
+                                    R.string.competition_update_video_cta
+                                } else {
+                                    R.string.competition_submit_video_cta
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = ChalkIvory
+                        )
+                    }
+                }
+            }
+
+            // View Switcher: Standings | Top 8 Live Bracket
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MetricFilterChip(
+                    icon = Icons.Rounded.EmojiEvents,
+                    label = stringResource(R.string.competition_view_standings),
+                    selected = subView == CompetitionSubView.STANDINGS,
+                    testTag = "competition_tab_standings",
+                    modifier = Modifier.weight(1f),
+                    onClick = { subView = CompetitionSubView.STANDINGS }
+                )
+                MetricFilterChip(
+                    icon = Icons.Rounded.AccountTree,
+                    label = stringResource(R.string.competition_view_top8_bracket),
+                    selected = subView == CompetitionSubView.TOP_8_BRACKET,
+                    testTag = "competition_tab_top8_bracket",
+                    modifier = Modifier.weight(1f),
+                    onClick = { subView = CompetitionSubView.TOP_8_BRACKET }
+                )
+            }
         }
 
         if (syncStatus is CloudSyncStatus.Error && !showVideoSubmitDialog) {
@@ -594,19 +895,11 @@ fun GlobalCompetitionLeaderboard(
             }
         }
 
-        // Metric Sort Switcher: Fewest Darts | Fastest Time | Best Streak
+        // Metric Sort Switcher: Fastest Time (default) | Fewest Darts | Best Streak
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            MetricFilterChip(
-                icon = Icons.Rounded.MyLocation,
-                label = stringResource(R.string.competition_sort_darts),
-                selected = sortMetric == CompetitionSortMetric.FEWEST_DARTS,
-                testTag = "sort_fewest_darts",
-                modifier = Modifier.weight(1f),
-                onClick = { sortMetric = CompetitionSortMetric.FEWEST_DARTS }
-            )
             MetricFilterChip(
                 icon = Icons.Rounded.Timer,
                 label = stringResource(R.string.competition_sort_time),
@@ -614,6 +907,14 @@ fun GlobalCompetitionLeaderboard(
                 testTag = "sort_fastest_time",
                 modifier = Modifier.weight(1f),
                 onClick = { sortMetric = CompetitionSortMetric.FASTEST_TIME }
+            )
+            MetricFilterChip(
+                icon = Icons.Rounded.MyLocation,
+                label = stringResource(R.string.competition_sort_darts),
+                selected = sortMetric == CompetitionSortMetric.FEWEST_DARTS,
+                testTag = "sort_fewest_darts",
+                modifier = Modifier.weight(1f),
+                onClick = { sortMetric = CompetitionSortMetric.FEWEST_DARTS }
             )
             MetricFilterChip(
                 icon = Icons.Rounded.LocalFireDepartment,
@@ -703,7 +1004,7 @@ fun GlobalCompetitionLeaderboard(
             }
 
             is LeaderboardUiState.Success -> {
-                if (subView == CompetitionSubView.TOP_8_BRACKET) {
+                if (!isFriendsScope && subView == CompetitionSubView.TOP_8_BRACKET) {
                     MonthlyTop8BracketSection(
                         selectedRing = selectedRing,
                         sortMetric = sortMetric,
@@ -712,75 +1013,156 @@ fun GlobalCompetitionLeaderboard(
                         onWatchVideo = openYouTubeUrl,
                         onSubmitVideoClick = { showVideoSubmitDialog = true }
                     )
-                } else if (rankedEntries.isEmpty()) {
-                    val modeName = stringResource(
-                        if (selectedRing == TargetRing.DOUBLES) R.string.ring_doubles else R.string.ring_trebles
-                    )
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = OcheSurface,
-                        border = BorderStroke(1.dp, OcheBorder)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 22.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.EmojiEvents,
-                                contentDescription = null,
-                                tint = BrassGold.copy(alpha = 0.75f),
-                                modifier = Modifier.size(32.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.competition_empty_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = ChalkIvory
-                            )
-                            Text(
-                                text = if (sortMetric == CompetitionSortMetric.BEST_STREAK) {
-                                    stringResource(R.string.competition_empty_streak_desc, modeName)
-                                } else {
-                                    stringResource(R.string.competition_empty_desc, modeName)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = PewterMuted,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rankedEntries.forEachIndexed { index, entry ->
-                            val rank = index + 1
-                            GlobalRankRow(
-                                rank = rank,
-                                entry = entry,
-                                sortMetric = sortMetric,
-                                isCurrentUser = entry.userId == leaderboardViewModel.currentUserId,
-                                onWatchVideo = openYouTubeUrl
-                            )
-                            if (rank == GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT &&
-                                rankedEntries.size > GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT
+                    YourPaceComparisonBanner(
+                        paceSummary = paceSummary,
+                        selectedRing = selectedRing,
+                        sortMetric = sortMetric,
+                        isFriendsScope = isFriendsScope
+                    )
+
+                    if (rankedEntries.size >= 2) {
+                        CircuitTimePodium(
+                            rankedEntries = rankedEntries,
+                            selectedRing = selectedRing,
+                            sortMetric = sortMetric,
+                            isFriendsScope = isFriendsScope,
+                            currentUserId = leaderboardViewModel.currentUserId,
+                            palette = palette,
+                            onInspectPlayer = openInspectForEntry
+                        )
+                    }
+
+                    if (rankedEntries.isEmpty()) {
+                        val modeName = stringResource(
+                            if (selectedRing == TargetRing.DOUBLES) R.string.ring_doubles else R.string.ring_trebles
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = OcheSurface,
+                            border = BorderStroke(1.dp, OcheBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isFriendsScope) Icons.Rounded.Group else Icons.Rounded.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = BrassGold.copy(alpha = 0.75f),
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (isFriendsScope && friendIds.isEmpty()) {
+                                            R.string.friends_empty_title
+                                        } else {
+                                            R.string.competition_empty_title
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = ChalkIvory
+                                )
+                                Text(
+                                    text = when {
+                                        isFriendsScope && friendIds.isEmpty() ->
+                                            stringResource(R.string.friends_empty_desc)
+                                        sortMetric == CompetitionSortMetric.BEST_STREAK ->
+                                            stringResource(R.string.competition_empty_streak_desc, modeName)
+                                        else ->
+                                            stringResource(R.string.competition_empty_desc, modeName)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = PewterMuted,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    } else {
+                        val leaderEntry = rankedEntries.firstOrNull()
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rankedEntries.forEachIndexed { index, entry ->
+                                val rank = index + 1
+                                val isEntryCurrentUser = entry.userId == leaderboardViewModel.currentUserId
+                                val isEntryFriend = entry.userId in friendIds
+                                GlobalRankRow(
+                                    rank = rank,
+                                    entry = entry,
+                                    leaderEntry = leaderEntry,
+                                    sortMetric = sortMetric,
+                                    isCurrentUser = isEntryCurrentUser,
+                                    isFriendsScope = isFriendsScope,
+                                    isFriend = isEntryFriend,
+                                    onInspectPlayer = { openInspectForEntry(entry) },
+                                    onToggleFriend = if (!isEntryCurrentUser && friendsViewModel != null) {
+                                        {
+                                            if (isEntryFriend) {
+                                                friendsViewModel.removeFriend(entry.userId, entry.displayName)
+                                            } else {
+                                                friendsViewModel.addFriend(
+                                                    friendUserId = entry.userId,
+                                                    friendDisplayName = entry.displayName,
+                                                    friendCharacter = entry.characterOrDefault()
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onWatchVideo = openYouTubeUrl
+                                )
+                                if (!isFriendsScope &&
+                                    rank == GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT &&
+                                    rankedEntries.size > GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.competition_top8_cutoff_divider),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = BrassGoldBright,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isFriendsScope && friendIds.isEmpty()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium,
+                                color = OcheSurface,
+                                border = BorderStroke(1.dp, BrassGold.copy(alpha = 0.4f))
                             ) {
                                 Text(
-                                    text = stringResource(R.string.competition_top8_cutoff_divider),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrassGoldBright,
+                                    text = stringResource(R.string.friends_empty_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = PewterMuted,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                                 )
                             }
                         }
                     }
+
+                    if (isFriendsScope && friendsViewModel != null && friendsSnapshot.unrankedFriends.isNotEmpty()) {
+                        UnrankedFriendsSection(
+                            unrankedFriends = friendsSnapshot.unrankedFriends,
+                            selectedRing = selectedRing,
+                            onRemoveFriend = { friend ->
+                                friendsViewModel.removeFriend(friend.friendUserId, friend.friendDisplayName)
+                            }
+                        )
+                    }
                 }
             }
+        }
         }
 
         if (userHasEntryOnBoard) {
@@ -872,11 +1254,16 @@ private fun MetricFilterChip(
 private fun GlobalRankRow(
     rank: Int,
     entry: GlobalLeaderboardEntry,
+    leaderEntry: GlobalLeaderboardEntry?,
     sortMetric: CompetitionSortMetric,
     isCurrentUser: Boolean,
+    isFriendsScope: Boolean,
+    isFriend: Boolean,
+    onInspectPlayer: () -> Unit,
+    onToggleFriend: (() -> Unit)?,
     onWatchVideo: (String) -> Unit
 ) {
-    val isTop8Qualifier = rank <= GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT
+    val isTop8Qualifier = !isFriendsScope && rank <= GlobalLeaderboardEntry.TOP_QUALIFIER_COUNT
     val badgeBg = when (rank) {
         1 -> BrassGold
         2 -> SilverMedal
@@ -908,10 +1295,25 @@ private fun GlobalRankRow(
         CompetitionSortMetric.FASTEST_TIME -> BrassGoldBright
         CompetitionSortMetric.BEST_STREAK -> FlameOrange
     }
+    val deltaText = when {
+        rank == 1 -> stringResource(R.string.competition_leader_badge)
+        leaderEntry != null && sortMetric == CompetitionSortMetric.FASTEST_TIME ->
+            LeaderboardTimeComparator.formatDeltaBehindLeader(
+                entryTimeSeconds = entry.bestTimeSeconds,
+                leaderTimeSeconds = leaderEntry.bestTimeSeconds
+            )
+        leaderEntry != null && sortMetric == CompetitionSortMetric.FEWEST_DARTS -> {
+            val diff = (entry.bestDarts - leaderEntry.bestDarts).coerceAtLeast(0L)
+            if (diff > 0L) "+${diff}d" else null
+        }
+        else -> null
+    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onInspectPlayer)
             .testTag("leaderboard_row_$rank"),
         shape = MaterialTheme.shapes.medium,
         color = rowBg,
@@ -979,6 +1381,20 @@ private fun GlobalRankRow(
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
+                        } else if (isFriend && !isFriendsScope) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = EmeraldHitDeep,
+                                border = BorderStroke(0.5.dp, EmeraldHit)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.friends_tag_friend),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldHit,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
                         }
                         if (isTop8Qualifier) {
                             Surface(
@@ -1019,16 +1435,37 @@ private fun GlobalRankRow(
                     )
                 }
 
-                Text(
-                    text = primaryMetricText,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryAccent
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = primaryMetricText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryAccent
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = stringResource(R.string.cd_open_profile),
+                            tint = PewterMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (deltaText != null) {
+                        Text(
+                            text = deltaText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (rank == 1) BrassGoldBright else PewterMuted
+                        )
+                    }
+                }
             }
 
-            // Venue badge (At Home / In a Pub) + Watch YouTube Challenge button
-            if (venueType != ChallengeVenueType.NONE || entry.hasVideoProof()) {
+            // Venue badge (At Home / In a Pub) + Watch YouTube Challenge + Add/Remove Friend pill
+            if (venueType != ChallengeVenueType.NONE || entry.hasVideoProof() || onToggleFriend != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1078,33 +1515,76 @@ private fun GlobalRankRow(
                         Spacer(modifier = Modifier.width(1.dp))
                     }
 
-                    if (entry.hasVideoProof()) {
-                        Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable { onWatchVideo(entry.youtubeUrl) }
-                                .testTag("watch_youtube_button_$rank"),
-                            shape = RoundedCornerShape(50),
-                            color = YouTubeRedDeep,
-                            border = BorderStroke(1.dp, YouTubeRed)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (onToggleFriend != null) {
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(onClick = onToggleFriend)
+                                    .testTag("toggle_friend_button_$rank"),
+                                shape = RoundedCornerShape(50),
+                                color = if (isFriend) EmeraldHitDeep.copy(alpha = 0.7f) else OcheElevated,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isFriend) EmeraldHit else BrassGold.copy(alpha = 0.55f)
+                                )
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    tint = ChalkIvory,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.competition_watch_youtube_cta),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ChalkIvory
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFriend) Icons.Rounded.Check else Icons.Rounded.PersonAdd,
+                                        contentDescription = stringResource(
+                                            if (isFriend) R.string.cd_remove_friend_action else R.string.cd_add_friend_action
+                                        ),
+                                        tint = if (isFriend) EmeraldHit else BrassGoldBright,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            if (isFriend) R.string.friends_tag_friend else R.string.friends_add_short
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isFriend) EmeraldHit else ChalkIvory
+                                    )
+                                }
+                            }
+                        }
+
+                        if (entry.hasVideoProof()) {
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onWatchVideo(entry.youtubeUrl) }
+                                    .testTag("watch_youtube_button_$rank"),
+                                shape = RoundedCornerShape(50),
+                                color = YouTubeRedDeep,
+                                border = BorderStroke(1.dp, YouTubeRed)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PlayArrow,
+                                        contentDescription = null,
+                                        tint = ChalkIvory,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.competition_watch_youtube_cta),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ChalkIvory
+                                    )
+                                }
                             }
                         }
                     }
@@ -1395,6 +1875,7 @@ private fun SubmitVideoChallengeDialog(
     defaultDisplayName: String,
     existingEntry: GlobalLeaderboardEntry?,
     localModeScores: ModeHighScores,
+    lastRecordedAttempt: RecordedCircuitAttempt? = null,
     isSubmitting: Boolean,
     errorMessage: String?,
     onOpenYouTubeApp: () -> Unit,
@@ -1413,11 +1894,13 @@ private fun SubmitVideoChallengeDialog(
     )
 
     val initialDarts = when {
+        lastRecordedAttempt != null -> lastRecordedAttempt.dartsForSubmission
         (localModeScores.bestDarts ?: 0) > 0 -> localModeScores.bestDarts!!
         (existingEntry?.bestDarts ?: 0L) > 0L -> existingEntry!!.bestDarts.toInt()
         else -> 42
     }
     val initialTime = when {
+        lastRecordedAttempt != null -> lastRecordedAttempt.bestTimeForSubmissionSeconds
         (localModeScores.bestTimeSeconds ?: 0L) > 0L -> localModeScores.bestTimeSeconds!!
         (existingEntry?.bestTimeSeconds ?: 0L) > 0L -> existingEntry!!.bestTimeSeconds
         else -> 150L

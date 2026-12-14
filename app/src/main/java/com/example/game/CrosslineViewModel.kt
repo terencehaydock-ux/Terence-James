@@ -32,6 +32,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val settingsRepository = SettingsRepository(application.applicationContext)
     private val highScoreRepository = HighScoreRepository(application.applicationContext)
+    private val dailyChallengeRepository = DailyChallengeRepository(application.applicationContext)
     private val billingManager = PlayBillingManager(application.applicationContext)
     private val pubTeamPassRepository = PubTeamPassRepository(application.applicationContext)
     private val soundManager = SoundManager(application.applicationContext)
@@ -70,6 +71,18 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         billingManager.connectAndSync()
 
         viewModelScope.launch {
+            dailyChallengeRepository.progressFlow.collect { progress ->
+                val todayChallenge = DailyChallengeEngine.challengeForDay()
+                _uiState.update { current ->
+                    current.copy(
+                        dailyProgress = progress,
+                        dailyChallenge = todayChallenge
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             combine(
                 settingsRepository.settingsFlow,
                 billingManager.billingState,
@@ -96,7 +109,12 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
                 _uiState.update { current ->
                     val mergedBilling = billing.copy(isPubTeamSeatUnlocked = loaded.hasActivePubTeamSeat)
-                    val effective = enforceEntitlements(loaded, mergedBilling, records)
+                    val effective = enforceEntitlements(
+                        settings = loaded,
+                        billing = mergedBilling,
+                        records = records,
+                        allowDailyChallengeRules = current.isDailyChallengeRun
+                    )
                     val directionChanged = current.settings.sweepDirection != effective.sweepDirection
                     val ringChanged = current.settings.targetRing != effective.targetRing
                     if ((directionChanged || ringChanged) && current.totalDartsThrown == 0) {
@@ -155,12 +173,17 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
     private fun enforceEntitlements(
         settings: GameSettings,
         billing: BillingUiState,
-        records: HighScoreRecords
+        records: HighScoreRecords,
+        allowDailyChallengeRules: Boolean = false
     ): GameSettings {
         if (GameUiState.UNLOCK_ALL_FEATURES_IN_EDIT_MODE) {
             return settings
         }
-        val targetRing = if (billing.isProUnlocked) settings.targetRing else TargetRing.DOUBLES
+        val targetRing = if (billing.isProUnlocked || allowDailyChallengeRules) {
+            settings.targetRing
+        } else {
+            TargetRing.DOUBLES
+        }
         val selectedCharacter = if (!billing.isProUnlocked && settings.selectedCharacter.requiresPro) {
             ThrowCharacter.MAYA
         } else {
@@ -331,6 +354,78 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun dismissMultiplayerSheet() {
         _uiState.update { it.copy(showMultiplayerSheet = false) }
+    }
+
+    fun openDailyChallengeSheet() {
+        val todaySpec = DailyChallengeEngine.challengeForDay()
+        _uiState.update {
+            it.copy(
+                dailyChallenge = todaySpec,
+                showDailyChallengeSheet = true
+            )
+        }
+    }
+
+    fun dismissDailyChallengeSheet() {
+        _uiState.update { it.copy(showDailyChallengeSheet = false) }
+    }
+
+    fun startDailyChallengeRun() {
+        val todaySpec = DailyChallengeEngine.challengeForDay()
+        aiLoopJob?.cancel()
+        undoStack.clear()
+        stopAndResetTimer()
+        viewModelScope.launch {
+            settingsRepository.applyDailyChallengeRules(todaySpec)
+        }
+        _uiState.update { current ->
+            val updatedSettings = current.settings.copy(
+                targetRing = todaySpec.targetRing,
+                sweepDirection = todaySpec.sweepDirection,
+                bullRule = todaySpec.bullRule,
+                throwOrderRule = todaySpec.throwOrderRule,
+                isTimedMode = todaySpec.isTimedMode,
+                timeLimitSeconds = todaySpec.timeLimitSeconds
+            )
+            current.copy(
+                settings = updatedSettings,
+                stages = DartboardGeometry.buildCrosslineSequence(todaySpec.sweepDirection),
+                currentStageIndex = 0,
+                clearedSlotsOnCurrentStage = emptySet(),
+                orderedTargetSlot = TargetSlot.FIRST_RING,
+                dartsOnCurrentStage = 0,
+                totalDartsThrown = 0,
+                totalTargetHits = 0,
+                totalDroppedDarts = 0,
+                totalRobinHoods = 0,
+                currentVisitDarts = emptyList(),
+                visitNumber = 1,
+                completedStages = emptyList(),
+                elapsedSeconds = 0L,
+                currentHitStreak = 0,
+                bestRunHitStreak = 0,
+                currentCleanLineStreak = 0,
+                bestRunCleanLineStreak = 0,
+                isGameComplete = false,
+                isTimeExpired = false,
+                showVictoryDialog = false,
+                newRecordFlags = NewRecordFlags(),
+                newlyUnlockedMilestones = emptyList(),
+                canUndo = false,
+                lastFeedback = null,
+                lastThrowVisual = null,
+                aiMatch = null,
+                dailyChallenge = todaySpec,
+                isDailyChallengeRun = true,
+                justClearedDailyChallenge = false,
+                showDailyChallengeSheet = false,
+                feedbackNonce = current.feedbackNonce + 1
+            )
+        }
+    }
+
+    fun exitDailyChallengeMode() {
+        _uiState.update { it.copy(isDailyChallengeRun = false, justClearedDailyChallenge = false) }
     }
 
     private var aiLoopJob: Job? = null
@@ -813,6 +908,7 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                 isGameComplete = false,
                 isTimeExpired = false,
                 showVictoryDialog = false,
+                justClearedDailyChallenge = false,
                 newRecordFlags = NewRecordFlags(),
                 canUndo = false,
                 lastFeedback = null,
@@ -1101,9 +1197,17 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                     previousRecords = state.highScores,
                     updatedRecords = updatedRecords
                 )
-                if (newlyUnlocked.isNotEmpty() || recordFlags.anyNewRecord) {
+                if (newlyUnlocked.isNotEmpty() || recordFlags.anyNewRecord || state.isDailyChallengeRun) {
                     achievedMilestoneOnThisThrow = true
                 }
+                val todayEpoch = DailyChallengeEngine.localDayEpoch()
+                val updatedDailyProgress = DailyChallengeEngine.applyCompletedCircuit(
+                    current = state.dailyProgress,
+                    todayEpoch = todayEpoch,
+                    isDailyChallengeRun = state.isDailyChallengeRun,
+                    totalDarts = newTotalDarts,
+                    completionTimeSeconds = finalTimeSeconds
+                )
                 viewModelScope.launch {
                     highScoreRepository.recordCompletedRun(
                         ring = targetRing,
@@ -1112,6 +1216,12 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                         bestRunHitStreak = newBestRunHitStreak,
                         bestRunCleanLineStreak = newBestRunCleanLineStreak,
                         accuracyPercent = finalAccuracy
+                    )
+                    dailyChallengeRepository.recordCircuitCompletion(
+                        todayEpoch = todayEpoch,
+                        isDailyChallengeRun = state.isDailyChallengeRun,
+                        totalDarts = newTotalDarts,
+                        completionTimeSeconds = finalTimeSeconds
                     )
                 }
                 _uiState.update {
@@ -1132,6 +1242,8 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
                         isGameComplete = true,
                         showVictoryDialog = true,
                         highScores = updatedRecords,
+                        dailyProgress = updatedDailyProgress,
+                        justClearedDailyChallenge = state.isDailyChallengeRun,
                         newRecordFlags = recordFlags,
                         newlyUnlockedMilestones = newlyUnlocked,
                         canUndo = undoStack.isNotEmpty(),

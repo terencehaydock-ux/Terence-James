@@ -22,8 +22,12 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +62,7 @@ import com.example.game.ModeHighScores
 import com.example.game.SweepDirection
 import com.example.game.TargetRing
 import com.example.game.ThrowOrderRule
+import com.example.pubteam.PubTeamPass
 import com.example.ui.theme.AppPalette
 import kotlin.math.roundToInt
 
@@ -66,6 +72,9 @@ fun SettingsSheet(
     settings: GameSettings,
     billingState: BillingUiState,
     modeHighScores: ModeHighScores,
+    playerProfileName: String? = null,
+    onOpenProfile: () -> Unit = {},
+    onOpenLiveCamera: () -> Unit = {},
     onOpenProUnlock: () -> Unit,
     onOpenCosmetics: () -> Unit,
     onOpenRecords: () -> Unit,
@@ -87,6 +96,7 @@ fun SettingsSheet(
         billingState.isProUnlocked ||
         settings.hasActivePubTeamSeat
     val activePalette = settings.appPalette
+    val uriHandler = LocalUriHandler.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -176,6 +186,94 @@ fun SettingsSheet(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = activePalette.textPrimary.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+
+            // Player Profile Entry Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable {
+                        onDismiss()
+                        onOpenProfile()
+                    }
+                    .testTag("settings_profile_banner"),
+                shape = MaterialTheme.shapes.medium,
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.primaryAccent.copy(alpha = 0.65f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = stringResource(R.string.cd_open_profile),
+                        tint = activePalette.primaryBright,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.profile_settings_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = activePalette.textPrimary
+                        )
+                        Text(
+                            text = if (!playerProfileName.isNullOrBlank()) {
+                                stringResource(R.string.profile_settings_card_desc_signed_in, playerProfileName)
+                            } else {
+                                stringResource(R.string.profile_settings_card_desc_signed_out)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = activePalette.textMuted
+                        )
+                    }
+                }
+            }
+
+            // Live Practice Camera & Timer Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable {
+                        onDismiss()
+                        onOpenLiveCamera()
+                    }
+                    .testTag("settings_live_camera_banner"),
+                shape = MaterialTheme.shapes.medium,
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Videocam,
+                        contentDescription = stringResource(R.string.cd_open_practice_camera),
+                        tint = activePalette.missColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.practice_cam_settings_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = activePalette.textPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.practice_cam_settings_card_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = activePalette.textMuted
                         )
                     }
                 }
@@ -711,6 +809,53 @@ fun SettingsSheet(
                         text = stringResource(R.string.settings_how_to_play_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = activePalette.textPrimary.copy(alpha = 0.88f)
+                    )
+                }
+            }
+
+            // Official Website Link Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable {
+                        runCatching { uriHandler.openUri(PubTeamPass.OFFICIAL_WEBSITE_URL) }
+                    }
+                    .testTag("settings_website_card"),
+                shape = MaterialTheme.shapes.medium,
+                color = activePalette.surface,
+                border = BorderStroke(1.dp, activePalette.border)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Language,
+                        contentDescription = null,
+                        tint = activePalette.primaryBright,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_website_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = activePalette.textPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_website_card_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = activePalette.textMuted
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.OpenInNew,
+                        contentDescription = stringResource(R.string.cd_open_website),
+                        tint = activePalette.textMuted,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

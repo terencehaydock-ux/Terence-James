@@ -344,6 +344,135 @@ class GlobalLeaderboardRepository(
         }
     }
 
+    /**
+     * Submits a CameraX-recorded circuit attempt along with the player's best time and darts.
+     * Unlike [submitVideoChallengeEntry], the YouTube proof URL is optional here: players can
+     * submit their recorded best time immediately (preserving any previously linked YouTube URL)
+     * or include a fresh YouTube/Shorts link after sharing their clip.
+     */
+    suspend fun submitRecordedCircuitAttempt(
+        ring: TargetRing,
+        displayName: String,
+        character: ThrowCharacter,
+        youtubeUrlInput: String,
+        venueType: ChallengeVenueType,
+        venueName: String,
+        attemptDarts: Long,
+        attemptTimeSeconds: Long,
+        localScores: ModeHighScores
+    ): Result<Unit> {
+        val trimmedUrl = youtubeUrlInput.trim()
+        val validatedNewUrl = if (trimmedUrl.isEmpty()) {
+            ""
+        } else {
+            YouTubeUrlHelper.normalizeYouTubeUrl(trimmedUrl)
+                ?: return Result.failure(
+                    IllegalArgumentException("Please enter a valid YouTube video or Shorts link, or leave it blank for now.")
+                )
+        }
+
+        val safeDarts = attemptDarts.coerceIn(
+            GlobalLeaderboardEntry.MIN_VALID_DARTS,
+            GlobalLeaderboardEntry.MAX_VALID_DARTS
+        )
+        val safeTime = attemptTimeSeconds.coerceIn(1L, GlobalLeaderboardEntry.MAX_VALID_TIME_SECONDS)
+        val safeName = displayName.trim().ifBlank { "Crossline Player" }.take(40)
+        val safeVenueName = venueName.trim().take(60)
+
+        var docPath = COLLECTION_LEADERBOARD
+        return try {
+            val uid = requireUserId()
+            val docId = entryDocId(uid, ring)
+            val docRef = db.collection(COLLECTION_LEADERBOARD).document(docId)
+            docPath = docRef.path
+
+            val existingSnap = docRef.get().await()
+            val existingEntry = if (existingSnap.exists()) {
+                existingSnap.toObject(
+                    GlobalLeaderboardEntry::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            } else {
+                null
+            }
+
+            val cloudDarts = existingEntry?.bestDarts?.takeIf {
+                it in GlobalLeaderboardEntry.MIN_VALID_DARTS..GlobalLeaderboardEntry.MAX_VALID_DARTS
+            }
+            val cloudTime = existingEntry?.bestTimeSeconds?.takeIf {
+                it in 1L..GlobalLeaderboardEntry.MAX_VALID_TIME_SECONDS
+            }
+
+            val finalDarts = listOfNotNull(safeDarts, cloudDarts).min()
+            val finalTime = listOfNotNull(safeTime, cloudTime).min()
+            val finalGames = maxOf(
+                existingEntry?.gamesCompleted ?: 0L,
+                localScores.gamesCompleted.toLong(),
+                1L
+            ).coerceIn(1L, GlobalLeaderboardEntry.MAX_GAMES_COMPLETED)
+
+            val calculatedAccuracy = ((30f * 100f) / finalDarts.toFloat()).toLong().coerceIn(1L, 100L)
+            val finalAccuracy = maxOf(
+                existingEntry?.bestAccuracyPercent ?: 0L,
+                calculatedAccuracy
+            ).coerceIn(0L, 100L)
+            val finalHitStreak = maxOf(
+                existingEntry?.bestHitStreak ?: 0L,
+                localScores.bestHitStreak.toLong(),
+                3L
+            ).coerceIn(0L, GlobalLeaderboardEntry.MAX_HIT_STREAK)
+            val finalCleanStreak = maxOf(
+                existingEntry?.bestCleanLineStreak ?: 0L,
+                localScores.bestCleanLineStreak.toLong()
+            ).coerceIn(0L, GlobalLeaderboardEntry.MAX_CLEAN_LINE_STREAK)
+            val finalYoutubeUrl = validatedNewUrl.ifEmpty { existingEntry?.youtubeUrl.orEmpty() }
+
+            if (existingSnap.exists()) {
+                val updatePayload = mapOf(
+                    "displayName" to safeName,
+                    "characterId" to character.name,
+                    "bestDarts" to finalDarts,
+                    "bestTimeSeconds" to finalTime,
+                    "bestHitStreak" to finalHitStreak,
+                    "bestCleanLineStreak" to finalCleanStreak,
+                    "bestAccuracyPercent" to finalAccuracy,
+                    "gamesCompleted" to finalGames,
+                    "youtubeUrl" to finalYoutubeUrl,
+                    "venueType" to venueType.name,
+                    "venueName" to safeVenueName,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.update(updatePayload).await()
+            } else {
+                val createPayload = mapOf(
+                    "userId" to uid,
+                    "displayName" to safeName,
+                    "characterId" to character.name,
+                    "targetRing" to ring.name,
+                    "visibility" to GlobalLeaderboardEntry.VISIBILITY_GLOBAL,
+                    "bestDarts" to finalDarts,
+                    "bestTimeSeconds" to finalTime,
+                    "bestHitStreak" to finalHitStreak,
+                    "bestCleanLineStreak" to finalCleanStreak,
+                    "bestAccuracyPercent" to finalAccuracy,
+                    "gamesCompleted" to finalGames,
+                    "youtubeUrl" to finalYoutubeUrl,
+                    "venueType" to venueType.name,
+                    "venueName" to safeVenueName,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(createPayload).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
     /** Withdraws the signed-in player's entries from both Doubles and Trebles leaderboards. */
     suspend fun withdrawMyEntries(): Result<Unit> {
         var docPath = COLLECTION_LEADERBOARD

@@ -597,6 +597,7 @@ class ExampleUnitTest {
 
         val deepLink = com.example.pubteam.PubTeamPass.buildAppDeepLink(code)
         val playLink = com.example.pubteam.PubTeamPass.buildPlayStoreDownloadLink(code)
+        assertEquals("https://crosslinedarts.co.uk/pub-team?code=$code", deepLink)
         assertEquals(code, com.example.pubteam.PubTeamPass.extractPassCode(code.lowercase()))
         assertEquals(code, com.example.pubteam.PubTeamPass.extractPassCode(deepLink))
         assertEquals(code, com.example.pubteam.PubTeamPass.extractPassCode(playLink))
@@ -640,6 +641,7 @@ class ExampleUnitTest {
         val scorecard = halfwayState.buildShareableScorecardText()
         assertEquals(true, scorecard.contains("The Red Lion"))
         assertEquals(true, scorecard.contains("🟢3d"))
+        assertEquals(true, scorecard.contains("https://crosslinedarts.co.uk"))
     }
 
     @Test
@@ -907,7 +909,378 @@ class ExampleUnitTest {
             )
         )
     }
+
+    @Test
+    fun playerProfileValidatorAndShowcaseEnforceFirestoreBoundsAndFallbacks() {
+        // Blank nickname is rejected
+        val blankResult = com.example.profile.PlayerProfileValidator.sanitize(
+            displayName = "   ",
+            character = com.example.game.ThrowCharacter.MAYA,
+            homePub = "The Red Lion",
+            location = "Leeds, UK",
+            dartSetup = "23g Tungsten",
+            bio = "Ready to throw"
+        )
+        assertTrue(blankResult.isFailure)
+
+        // Valid inputs are trimmed and clamped to exact firestore.rules bounds
+        val sanitized = com.example.profile.PlayerProfileValidator.sanitize(
+            displayName = "  " + "A".repeat(55) + "  ",
+            character = com.example.game.ThrowCharacter.DEVON,
+            homePub = "  " + "P".repeat(80),
+            location = "L".repeat(70),
+            dartSetup = "D".repeat(75),
+            bio = "B".repeat(220)
+        ).getOrThrow()
+
+        assertEquals(com.example.profile.PlayerProfile.MAX_DISPLAY_NAME_LENGTH, sanitized.displayName.length)
+        assertEquals(com.example.profile.PlayerProfile.MAX_HOME_PUB_LENGTH, sanitized.homePub.length)
+        assertEquals(com.example.profile.PlayerProfile.MAX_LOCATION_LENGTH, sanitized.location.length)
+        assertEquals(com.example.profile.PlayerProfile.MAX_DART_SETUP_LENGTH, sanitized.dartSetup.length)
+        assertEquals(com.example.profile.PlayerProfile.MAX_BIO_LENGTH, sanitized.bio.length)
+        assertEquals(com.example.game.ThrowCharacter.DEVON, sanitized.character)
+
+        // Public showcase prefers custom profile nickname & home pub, falling back gracefully when unset
+        val customProfile = com.example.profile.PlayerProfile(
+            userId = "user_1",
+            displayName = "Terence 'The Sniper'",
+            characterId = com.example.game.ThrowCharacter.ARTHUR.name,
+            homePub = "The Crown & Anchor"
+        )
+        val showcase = com.example.profile.InspectedPlayerShowcase(
+            userId = "user_1",
+            fallbackDisplayName = "Google User",
+            fallbackCharacter = com.example.game.ThrowCharacter.MAYA,
+            profile = customProfile,
+            doublesEntry = null,
+            treblesEntry = null
+        )
+        assertEquals("Terence 'The Sniper'", showcase.effectiveDisplayName)
+        assertEquals(com.example.game.ThrowCharacter.ARTHUR, showcase.effectiveCharacter)
+        assertEquals("The Crown & Anchor", showcase.effectiveHomePub)
+    }
+
+    @Test
+    fun livePracticeRecorderFileNameAndCaptionIncludeCircuitStatsAndDomain() {
+        val fileName = com.example.practice.LivePracticeShareHelper.buildVideoDisplayName(
+            ring = TargetRing.DOUBLES,
+            timestampMillis = 1_700_000_000_000L
+        )
+        assertTrue(fileName.startsWith("Crossline_Doubles_"))
+        assertTrue(fileName.endsWith(".mp4"))
+
+        val caption = com.example.practice.LivePracticeShareHelper.buildUploadCaption(
+            ring = TargetRing.TREBLES,
+            completedLines = 10,
+            totalDarts = 39,
+            elapsedSeconds = 84L,
+            homePub = "The Red Lion"
+        )
+        assertTrue(caption.contains("Trebles"))
+        assertTrue(caption.contains("at The Red Lion"))
+        assertTrue(caption.contains("All 10/10 lines cleared"))
+        assertTrue(caption.contains("39 darts"))
+        assertTrue(caption.contains("01:24"))
+        assertTrue(caption.contains("https://crosslinedarts.co.uk"))
+    }
+
+    @Test
+    fun friendsLeaderboardTimeComparisonAndFriendCodeMatching() {
+        val myUid = "uid_terence_01"
+        val friendAlexUid = "uid_alex_02"
+        val friendSamUid = "uid_sam_03"
+        val strangerUid = "uid_stranger_99"
+
+        // Friend Code is deterministic, prefixed with CL-, and matches with or without prefix
+        val alexCode = com.example.competition.FriendCodeHelper.codeForUid(friendAlexUid)
+        assertTrue(alexCode.startsWith("CL-"))
+        assertEquals(9, alexCode.length)
+        assertEquals(alexCode, com.example.competition.FriendCodeHelper.codeForUid(friendAlexUid))
+        assertTrue(
+            com.example.competition.FriendCodeHelper.matchesQuery(
+                rawQuery = alexCode.removePrefix("CL-").lowercase(),
+                userId = friendAlexUid,
+                displayName = "Alex"
+            )
+        )
+        assertTrue(
+            com.example.competition.FriendCodeHelper.matchesQuery(
+                rawQuery = "red lion",
+                userId = friendAlexUid,
+                displayName = "Alex",
+                homePub = "The Red Lion"
+            )
+        )
+        val inviteMsg = com.example.competition.FriendCodeHelper.buildFriendInviteMessage(
+            displayName = "Terence",
+            myUid = myUid,
+            bestTimeSeconds = 74L
+        )
+        assertTrue(inviteMsg.contains(com.example.competition.FriendCodeHelper.codeForUid(myUid)))
+        assertTrue(inviteMsg.contains("01:14"))
+        assertTrue(inviteMsg.contains("https://crosslinedarts.co.uk"))
+
+        val globalEntries = listOf(
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = strangerUid,
+                displayName = "World Champ",
+                bestDarts = 31,
+                bestTimeSeconds = 58,
+                gamesCompleted = 5
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = friendAlexUid,
+                displayName = "Alex",
+                bestDarts = 36,
+                bestTimeSeconds = 68,
+                gamesCompleted = 3
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = myUid,
+                displayName = "Terence",
+                bestDarts = 38,
+                bestTimeSeconds = 74,
+                gamesCompleted = 4
+            )
+        )
+        val friends = listOf(
+            com.example.competition.FriendConnection(
+                friendUserId = friendAlexUid,
+                friendDisplayName = "Alex"
+            ),
+            com.example.competition.FriendConnection(
+                friendUserId = friendSamUid,
+                friendDisplayName = "Sam"
+            )
+        )
+
+        val snapshot = com.example.competition.LeaderboardTimeComparator.buildFriendsSnapshot(
+            allGlobalEntries = globalEntries,
+            friends = friends,
+            currentUserId = myUid,
+            sortMetric = com.example.competition.CompetitionSortMetric.FASTEST_TIME
+        )
+
+        // Excludes stranger, ranks Alex (#1 at 68s) ahead of Terence (#2 at 74s), surfaces Sam as unranked
+        assertEquals(listOf(friendAlexUid, myUid), snapshot.rankedEntries.map { it.userId })
+        assertEquals(listOf(friendSamUid), snapshot.unrankedFriends.map { it.friendUserId })
+
+        // Pace summary and time delta formatting
+        val pace = com.example.competition.LeaderboardTimeComparator.buildUserPaceSummary(
+            rankedEntries = snapshot.rankedEntries,
+            currentUserId = myUid
+        )!!
+        assertEquals(2, pace.rank)
+        assertEquals(2, pace.totalRanked)
+        assertEquals(friendAlexUid, pace.rivalAheadEntry?.userId)
+        assertEquals(6L, pace.secondsBehindLeader)
+        assertEquals(6L, pace.secondsBehindRivalAhead)
+        assertEquals("+6s", com.example.competition.LeaderboardTimeComparator.formatDeltaBehindLeader(74L, 68L))
+        assertEquals("+1m 05s", com.example.competition.LeaderboardTimeComparator.formatDeltaBehindLeader(133L, 68L))
+        assertEquals(null, com.example.competition.LeaderboardTimeComparator.formatDeltaBehindLeader(68L, 68L))
+    }
+
+    @Test
+    fun livePracticeRecordedAttemptStatsAndPersonalBestDetectionWorkCorrectly() {
+        // Case 1: Completed 10/10 circuit beats existing personal best (62s vs 75s)
+        val newPb = com.example.practice.LivePracticeShareHelper.resolveAttemptSubmissionStats(
+            recordedSeconds = 66L,
+            circuitElapsedSeconds = 62L,
+            totalDarts = 35,
+            completedLines = 10,
+            localBestTimeSeconds = 75L,
+            localBestDarts = 40
+        )
+        assertEquals(62L, newPb.attemptTimeSeconds)
+        assertEquals(62L, newPb.bestTimeForSubmissionSeconds)
+        assertEquals(35, newPb.dartsForSubmission)
+        assertEquals(true, newPb.isPersonalBestTime)
+
+        // Case 2: Completed 10/10 circuit slower than existing personal best keeps best time for submission
+        val slowerRun = com.example.practice.LivePracticeShareHelper.resolveAttemptSubmissionStats(
+            recordedSeconds = 90L,
+            circuitElapsedSeconds = 88L,
+            totalDarts = 44,
+            completedLines = 10,
+            localBestTimeSeconds = 62L,
+            localBestDarts = 35
+        )
+        assertEquals(88L, slowerRun.attemptTimeSeconds)
+        assertEquals(62L, slowerRun.bestTimeForSubmissionSeconds)
+        assertEquals(44, slowerRun.dartsForSubmission)
+        assertEquals(false, slowerRun.isPersonalBestTime)
+
+        // Case 3: Camera-only recording (user didn't tap every target during filming) falls back to recordedSeconds & min 30 darts
+        val cameraOnly = com.example.practice.LivePracticeShareHelper.resolveAttemptSubmissionStats(
+            recordedSeconds = 71L,
+            circuitElapsedSeconds = 0L,
+            totalDarts = 0,
+            completedLines = 0,
+            localBestTimeSeconds = null,
+            localBestDarts = null
+        )
+        assertEquals(71L, cameraOnly.attemptTimeSeconds)
+        assertEquals(71L, cameraOnly.bestTimeForSubmissionSeconds)
+        assertEquals(30, cameraOnly.dartsForSubmission)
+        assertEquals(false, cameraOnly.isPersonalBestTime)
+    }
+
+    @Test
+    fun pubLeagueStandingsGroupByPubAndRankFullSquadsByTop3AverageTime() {
+        val entries = listOf(
+            // Full squad #1: The Red Lion (4 players, top 3 times = 60, 66, 72 -> avg 66s)
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "p1", displayName = "Terence", bestDarts = 34, bestTimeSeconds = 60,
+                gamesCompleted = 3, venueType = "IN_A_PUB", venueName = "The Red Lion"
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "p2", displayName = "Maya", bestDarts = 38, bestTimeSeconds = 66,
+                gamesCompleted = 2, venueType = "IN_A_PUB", venueName = "  the red   lion "
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "p3", displayName = "Arthur", bestDarts = 40, bestTimeSeconds = 72,
+                gamesCompleted = 2, venueType = "IN_A_PUB", venueName = "The Red Lion"
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "p4", displayName = "Devon", bestDarts = 50, bestTimeSeconds = 120,
+                gamesCompleted = 1, venueType = "IN_A_PUB", venueName = "The Red Lion"
+            ),
+            // Full squad #2: Crown & Anchor (3 players: 70, 75, 80 -> avg 75s)
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "c1", displayName = "Liam", bestDarts = 36, bestTimeSeconds = 70,
+                gamesCompleted = 2, venueType = "IN_A_PUB", venueName = "Crown & Anchor"
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "c2", displayName = "Noah", bestDarts = 39, bestTimeSeconds = 75,
+                gamesCompleted = 1, venueType = "IN_A_PUB", venueName = "Crown & Anchor"
+            ),
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "c3", displayName = "Owen", bestDarts = 42, bestTimeSeconds = 80,
+                gamesCompleted = 1, venueType = "IN_A_PUB", venueName = "Crown & Anchor"
+            ),
+            // Partial squad (1 player with super fast 50s -> still ranks below 3-player full squads)
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "s1", displayName = "Solo Ace", bestDarts = 32, bestTimeSeconds = 50,
+                gamesCompleted = 4, venueType = "IN_A_PUB", venueName = "The Plough"
+            ),
+            // Home oche entry must be excluded from Pub League
+            com.example.competition.GlobalLeaderboardEntry(
+                userId = "h1", displayName = "Garage Pro", bestDarts = 30, bestTimeSeconds = 45,
+                gamesCompleted = 5, venueType = "AT_HOME", venueName = "Garage Oche"
+            )
+        )
+
+        val standings = com.example.competition.PubLeagueRanker.buildPubStandings(
+            entries = entries,
+            currentUserId = "p1"
+        )
+
+        assertEquals(3, standings.size)
+        // Full squads rank ahead of partial squads
+        assertEquals("The Red Lion", standings[0].pubName)
+        assertEquals(1, standings[0].rank)
+        assertEquals(true, standings[0].isFullSquad)
+        assertEquals(4, standings[0].playerCount)
+        assertEquals(66L, standings[0].avgTimeSeconds) // avg(60, 66, 72) ignores slower 4th player (120s)
+        assertEquals(true, standings[0].containsCurrentUser)
+
+        assertEquals("Crown & Anchor", standings[1].pubName)
+        assertEquals(2, standings[1].rank)
+        assertEquals(75L, standings[1].avgTimeSeconds)
+
+        assertEquals("The Plough", standings[2].pubName)
+        assertEquals(3, standings[2].rank)
+        assertEquals(false, standings[2].isFullSquad)
+        assertEquals(2, standings[2].playersNeededForFullSquad)
+
+        val invite = com.example.competition.PubLeagueRanker.buildPubRecruitInviteMessage(
+            pubName = "The Plough",
+            avgTimeSeconds = 50L,
+            playersNeeded = 2
+        )
+        assertEquals(true, invite.contains("The Plough"))
+        assertEquals(true, invite.contains("2 more ranked players"))
+        assertEquals(true, invite.contains("https://crosslinedarts.co.uk"))
+    }
+
+    @Test
+    fun dailyChallengeRotationPracticeStreaksAndBestTimeTracking() {
+        // Deterministic rotation produces distinct daily challenges across consecutive days
+        val day100 = com.example.game.DailyChallengeEngine.challengeForDay(dayEpoch = 100L)
+        val day100Repeat = com.example.game.DailyChallengeEngine.challengeForDay(dayEpoch = 100L)
+        val day101 = com.example.game.DailyChallengeEngine.challengeForDay(dayEpoch = 101L)
+        assertEquals(day100.title, day100Repeat.title)
+        assertEquals(day100.targetRing, day100Repeat.targetRing)
+        assertFalse(day100.title == day101.title)
+        assertTrue(day100.ruleTags().isNotEmpty())
+
+        // Day 100: Complete standard circuit -> starts 1-day streak, does NOT mark Daily Challenge cleared
+        var progress = com.example.game.DailyPracticeProgress()
+        progress = com.example.game.DailyChallengeEngine.applyCompletedCircuit(
+            current = progress,
+            todayEpoch = 100L,
+            isDailyChallengeRun = false,
+            totalDarts = 48,
+            completionTimeSeconds = 110L
+        )
+        assertEquals(1, progress.currentPracticeStreak)
+        assertEquals(1, progress.bestPracticeStreak)
+        assertEquals(1, progress.totalPracticeDays)
+        assertEquals(0, progress.dailyChallengesCompleted)
+        assertFalse(progress.isTodayChallengeCleared(100L))
+        assertEquals(1, progress.effectiveCurrentStreak(100L))
+        assertEquals(1, progress.effectiveCurrentStreak(101L)) // Still alive next day before playing
+
+        // Day 101: Complete Daily Challenge -> increments streak to 2, records first daily win & bests
+        progress = com.example.game.DailyChallengeEngine.applyCompletedCircuit(
+            current = progress,
+            todayEpoch = 101L,
+            isDailyChallengeRun = true,
+            totalDarts = 46,
+            completionTimeSeconds = 98L
+        )
+        assertEquals(2, progress.currentPracticeStreak)
+        assertEquals(2, progress.bestPracticeStreak)
+        assertEquals(2, progress.totalPracticeDays)
+        assertEquals(1, progress.dailyChallengesCompleted)
+        assertTrue(progress.isTodayChallengeCleared(101L))
+        assertEquals(98L, progress.todayBestTimeOrNull(101L))
+        assertEquals(46, progress.todayBestDartsOrNull(101L))
+
+        // Day 101 replay (faster time, more darts): streak & daily count stay idempotent, best time improves
+        progress = com.example.game.DailyChallengeEngine.applyCompletedCircuit(
+            current = progress,
+            todayEpoch = 101L,
+            isDailyChallengeRun = true,
+            totalDarts = 50,
+            completionTimeSeconds = 85L
+        )
+        assertEquals(2, progress.currentPracticeStreak)
+        assertEquals(2, progress.totalPracticeDays)
+        assertEquals(1, progress.dailyChallengesCompleted)
+        assertEquals(85L, progress.todayBestTimeOrNull(101L))
+        assertEquals(46, progress.todayBestDartsOrNull(101L))
+
+        // Missed Day 102 -> on Day 103 effective streak before playing is 0; completing resets streak to 1 while preserving best=2
+        assertEquals(0, progress.effectiveCurrentStreak(103L))
+        assertEquals(null, progress.todayBestTimeOrNull(103L))
+
+        progress = com.example.game.DailyChallengeEngine.applyCompletedCircuit(
+            current = progress,
+            todayEpoch = 103L,
+            isDailyChallengeRun = true,
+            totalDarts = 41,
+            completionTimeSeconds = 79L
+        )
+        assertEquals(1, progress.currentPracticeStreak)
+        assertEquals(2, progress.bestPracticeStreak)
+        assertEquals(3, progress.totalPracticeDays)
+        assertEquals(2, progress.dailyChallengesCompleted)
+        assertEquals(79L, progress.todayBestTimeOrNull(103L))
+        assertEquals(41, progress.todayBestDartsOrNull(103L))
+    }
 }
+
 
 
 

@@ -56,7 +56,8 @@ fun TargetSequenceStrip(
     isGameComplete: Boolean,
     onStageStripClick: () -> Unit,
     modifier: Modifier = Modifier,
-    palette: AppPalette = AppPalette.CLASSIC_BRASS
+    palette: AppPalette = AppPalette.CLASSIC_BRASS,
+    compact: Boolean = false
 ) {
     val listState = rememberLazyListState()
 
@@ -74,7 +75,7 @@ fun TargetSequenceStrip(
         modifier = modifier
             .fillMaxWidth()
             .testTag("target_sequence_strip"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         contentPadding = PaddingValues(horizontal = 2.dp)
     ) {
         itemsIndexed(
@@ -94,6 +95,7 @@ fun TargetSequenceStrip(
                 dartsTaken = completedRecord?.dartsTaken,
                 clearedSlots = if (isActive) clearedSlotsOnCurrentStage else emptySet(),
                 palette = palette,
+                compact = compact,
                 onClick = onStageStripClick
             )
         }
@@ -110,6 +112,7 @@ private fun TargetSequenceChip(
     dartsTaken: Int?,
     clearedSlots: Set<TargetSlot>,
     palette: AppPalette,
+    compact: Boolean,
     onClick: () -> Unit
 ) {
     val containerColor by animateColorAsState(
@@ -133,23 +136,26 @@ private fun TargetSequenceChip(
 
     Surface(
         modifier = Modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = if (compact) 30.dp else 42.dp)
+            .clip(RoundedCornerShape(if (compact) 9.dp else 12.dp))
             .clickable(onClick = onClick)
             .testTag("sequence_chip_$stageNumber"),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(if (compact) 9.dp else 12.dp),
         color = containerColor,
-        border = BorderStroke(if (isActive) 1.75.dp else 1.1.dp, borderColor)
+        border = BorderStroke(if (isActive) 1.5.dp else 1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(
+                horizontal = if (compact) 8.dp else 12.dp,
+                vertical = if (compact) 4.dp else 7.dp
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)
         ) {
-            // Larger Stage Index Badge or Completed Check
+            // Stage Index Badge or Completed Check
             Box(
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(if (compact) 18.dp else 24.dp)
                     .clip(CircleShape)
                     .background(
                         when {
@@ -165,52 +171,57 @@ private fun TargetSequenceChip(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = palette.bgBottom,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(if (compact) 12.dp else 15.dp)
                     )
                 } else {
                     Text(
                         text = "$stageNumber",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = if (compact) 10.sp else 12.sp
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = if (isActive) palette.bgBottom else palette.textMuted
                     )
                 }
             }
 
-            // Target Sequence Text: e.g. D11 • BULL • D6 (active) or D14•◎•D10 (compact)
+            // Target Sequence Text
             Text(
-                text = if (isActive) {
+                text = if (isActive && !compact) {
                     stage.shortSummary(targetRing)
                 } else {
                     "${stage.firstTargetLabel(targetRing)}•◎•${stage.secondTargetLabel(targetRing)}"
                 },
                 style = if (isActive) {
-                    MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp)
+                    MaterialTheme.typography.titleSmall.copy(fontSize = if (compact) 12.sp else 15.sp)
                 } else {
-                    MaterialTheme.typography.labelLarge
+                    MaterialTheme.typography.labelMedium.copy(fontSize = if (compact) 11.sp else 13.sp)
                 },
                 fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                 color = when {
                     isActive -> palette.textPrimary
                     isCompleted -> palette.hitColor
                     else -> palette.textMuted
-                }
+                },
+                maxLines = 1
             )
 
             // Live 3-target progress pips on the active crossline, or darts taken on completed lines
             if (isActive) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TargetPipDot(hit = TargetSlot.FIRST_RING in clearedSlots, palette = palette)
-                    TargetPipDot(hit = TargetSlot.BULL in clearedSlots, palette = palette, isBull = true)
-                    TargetPipDot(hit = TargetSlot.SECOND_RING in clearedSlots, palette = palette)
+                    TargetPipDot(hit = TargetSlot.FIRST_RING in clearedSlots, palette = palette, compact = compact)
+                    TargetPipDot(hit = TargetSlot.BULL in clearedSlots, palette = palette, isBull = true, compact = compact)
+                    TargetPipDot(hit = TargetSlot.SECOND_RING in clearedSlots, palette = palette, compact = compact)
                 }
             } else if (isCompleted && dartsTaken != null) {
                 Text(
                     text = "${dartsTaken}d",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = if (compact) 10.5.sp else 12.sp
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = palette.hitColor.copy(alpha = 0.92f)
                 )
@@ -223,9 +234,15 @@ private fun TargetSequenceChip(
 private fun TargetPipDot(
     hit: Boolean,
     palette: AppPalette,
-    isBull: Boolean = false
+    isBull: Boolean = false,
+    compact: Boolean = false
 ) {
-    val dotSize = if (isBull) 11.dp else 9.dp
+    val dotSize = when {
+        compact && isBull -> 8.dp
+        compact -> 7.dp
+        isBull -> 11.dp
+        else -> 9.dp
+    }
     Box(
         modifier = Modifier
             .size(dotSize)
