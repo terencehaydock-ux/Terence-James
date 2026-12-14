@@ -92,7 +92,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-private const val BOARD_RADIUS_FRACTION = 0.484f
+private const val BOARD_RADIUS_FRACTION = 0.493f
 
 @Composable
 fun DartboardCanvas(

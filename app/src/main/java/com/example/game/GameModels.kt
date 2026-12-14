@@ -273,12 +273,10 @@ data class GameUiState(
 
     companion object {
         /**
-         * Automatically unlocks all features ONLY in debug builds for preview/iteration,
-         * and strictly enforces Google Play Billing, Pub Team 10-Pack seats, and milestone
-         * gates in Release APK/AAB builds (where BuildConfig.DEBUG is false).
+         * Disabled so Free mode, Google Play Billing, Pub Team 10-Pack seats, and
+         * milestone gates are strictly enforced across all builds.
          */
-        val UNLOCK_ALL_FEATURES_IN_EDIT_MODE: Boolean
-            get() = com.example.BuildConfig.DEBUG
+        const val UNLOCK_ALL_FEATURES_IN_EDIT_MODE: Boolean = false
     }
 
     val unlockedBoardsCount: Int

@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -108,6 +110,9 @@ import com.example.practice.RecordedCircuitAttempt
 import com.example.profile.PlayerProfileRepository
 import com.example.profile.PlayerProfileUiState
 import com.example.profile.PlayerProfileViewModel
+import com.example.ui.components.ArenaLayoutMode
+import com.example.ui.components.ArenaLayoutPolicy
+import com.example.ui.components.ArenaNavigationRail
 import com.example.ui.components.CharacterPickerSheet
 import com.example.ui.components.CosmeticsSheet
 import com.example.ui.components.DailyChallengeSheet
@@ -307,30 +312,41 @@ fun CrosslineGameScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            val isWideLayout = maxWidth >= 660.dp && maxWidth > maxHeight
-            val isCompactMobile = !isWideLayout
-            val outerHorizontalPadding = if (isWideLayout) 14.dp else 8.dp
-            val outerVerticalPadding = if (isWideLayout) 8.dp else 4.dp
+            val layoutMode = ArenaLayoutPolicy.classify(
+                widthDp = maxWidth.value,
+                heightDp = maxHeight.value
+            )
+            val isLandscapeArena = layoutMode == ArenaLayoutMode.TABLET_LANDSCAPE ||
+                layoutMode == ArenaLayoutMode.MOBILE_LANDSCAPE
+            val isTabletPortrait = layoutMode == ArenaLayoutMode.TABLET_PORTRAIT
+            val isShortMobilePortrait = layoutMode == ArenaLayoutMode.MOBILE_PORTRAIT && maxHeight < 710.dp
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = outerHorizontalPadding, vertical = outerVerticalPadding)
-            ) {
+            if (isLandscapeArena) {
+                val isMobileLandscape = layoutMode == ArenaLayoutMode.MOBILE_LANDSCAPE
+                val railWidthDp = if (isMobileLandscape) 58f else 72f
+                val consoleWidth = ArenaLayoutPolicy.landscapeConsoleWidthDp(
+                    totalWidthDp = maxWidth.value,
+                    totalHeightDp = maxHeight.value,
+                    railWidthDp = railWidthDp
+                ).dp
 
-            if (isWideLayout) {
-                // Symmetrical centralized arena layout for wide / tablet / landscape screens:
-                // Top header bar across the top, Hero Dartboard dead-center in the middle column,
-                // flanked equally by the Scoreboard/Sequence on the left and Target Controls on the right.
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                // Board-maximizing Tablet & Mobile Landscape Arena:
+                // Left Navigation Rail + Full-Height Edge-to-Edge Hero Dartboard + Unified Right Command Console.
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = if (isMobileLandscape) 6.dp else 12.dp,
+                            vertical = if (isMobileLandscape) 4.dp else 8.dp
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(if (isMobileLandscape) 8.dp else 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TopHeaderBar(
+                    ArenaNavigationRail(
                         selectedCharacter = state.settings.selectedCharacter,
                         isMultiplayerActive = isMultiplayerActive,
                         palette = activePalette,
+                        compact = isMobileLandscape,
                         onCyclePalette = viewModel::cycleNextPalette,
                         onOpenCharacterPicker = { showCharacterSheet = true },
                         onOpenMultiplayer = viewModel::openMultiplayerSheet,
@@ -339,191 +355,11 @@ fun CrosslineGameScreen(
                         onOpenSettings = { showSettingsSheet = true }
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Left Flank (weight 1f): Ring/Mode + Scoreboard + Sequence + Live Feedback
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-                        ) {
-                            ModeAndRingBar(
-                                targetRing = state.settings.targetRing,
-                                playMode = state.settings.playMode,
-                                isProUnlocked = state.isProUnlocked,
-                                isTimedMode = state.settings.isTimedMode,
-                                timeLimitSeconds = state.settings.timeLimitSeconds,
-                                palette = activePalette,
-                                onTargetRingSelected = viewModel::setTargetRing,
-                                onModeSelected = viewModel::setPlayMode,
-                                onToggleTimedMode = { viewModel.setTimedMode(!state.settings.isTimedMode) }
-                            )
-                            StatsRibbonAndProgress(
-                                state = state,
-                                palette = activePalette,
-                                onSequenceClick = { showSequenceSheet = true },
-                                onOpenRecords = viewModel::openHighScoresSheet
-                            )
-                            if (versusBannerState != null) {
-                                VersusHudBanner(
-                                    versusState = versusBannerState,
-                                    localCharacter = state.settings.selectedCharacter,
-                                    localStageIndex = state.currentStageIndex,
-                                    localClearedCount = state.clearedSlotsOnCurrentStage.size,
-                                    localCompletedLines = state.completedStages.size,
-                                    localTotalDarts = state.totalDartsThrown,
-                                    stages = state.stages,
-                                    ring = state.settings.targetRing,
-                                    onOpenLobby = viewModel::openMultiplayerSheet,
-                                    onLeaveMatch = {
-                                        viewModel.stopAiMatch()
-                                        leaveOnlineRoomAction?.invoke()
-                                    }
-                                )
-                            }
-                            FeedbackBanner(state = state, palette = activePalette)
-                        }
-
-                        // Center Hero Stage (weight 1.3f): Dartboard dead-center horizontally & vertically
-                        Box(
-                            modifier = Modifier
-                                .weight(1.3f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            DartboardCanvas(
-                                activeStage = state.activeStage,
-                                clearedSlots = state.clearedSlotsOnCurrentStage,
-                                completedStages = state.completedStages,
-                                currentVisitDarts = state.currentVisitDarts,
-                                playMode = state.settings.playMode,
-                                targetRing = state.settings.targetRing,
-                                bullRule = state.settings.bullRule,
-                                selectedCharacter = state.settings.selectedCharacter,
-                                boardTheme = state.settings.boardTheme,
-                                dartStyle = state.settings.dartStyle,
-                                lastThrowVisual = state.lastThrowVisual,
-                                isGameComplete = state.isGameComplete,
-                                activeRequiredSlot = state.activeRequiredSlot,
-                                isSteadyAimLocked = isSteadyAimLocked,
-                                onBoardImpact = viewModel::onBoardImpact,
-                                onAimingChanged = { isAiming = it },
-                                onSteadyStateChanged = { steady, pct ->
-                                    isSteadyAim = steady
-                                    steadinessPercent = pct
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            DailyStreakCornerPill(
-                                state = state,
-                                palette = activePalette,
-                                onClick = viewModel::openDailyChallengeSheet,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(top = 4.dp, start = 4.dp)
-                            )
-                        }
-
-                        // Right Flank (weight 1f): Compact Target Control Deck centered vertically
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            TargetControlDeck(
-                                state = state,
-                                isAiming = isAiming,
-                                isSteadyAim = isSteadyAim,
-                                steadinessPercent = steadinessPercent,
-                                isSteadyAimLocked = isSteadyAimLocked,
-                                onToggleSteadyAimLock = { isSteadyAimLocked = !isSteadyAimLocked },
-                                onTargetTapped = viewModel::onTargetButtonTapped,
-                                onMissTapped = viewModel::onMissButtonTapped,
-                                onUndoTapped = viewModel::onUndo,
-                                onPullDartsTapped = viewModel::onPullDarts,
-                                onShowVictoryTapped = viewModel::openVictoryDialog,
-                                palette = activePalette
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Mobile-first portrait layout: compact zero-overflow chrome so the hero dartboard dominates the screen
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 560.dp)
-                        .fillMaxSize()
-                        .align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        TopHeaderBar(
-                            selectedCharacter = state.settings.selectedCharacter,
-                            isMultiplayerActive = isMultiplayerActive,
-                            palette = activePalette,
-                            compact = isCompactMobile,
-                            onCyclePalette = viewModel::cycleNextPalette,
-                            onOpenCharacterPicker = { showCharacterSheet = true },
-                            onOpenMultiplayer = viewModel::openMultiplayerSheet,
-                            onOpenCosmetics = viewModel::openCosmeticsSheet,
-                            onRestart = viewModel::onRestartGame,
-                            onOpenSettings = { showSettingsSheet = true }
-                        )
-                        ModeAndRingBar(
-                            targetRing = state.settings.targetRing,
-                            playMode = state.settings.playMode,
-                            isProUnlocked = state.isProUnlocked,
-                            isTimedMode = state.settings.isTimedMode,
-                            timeLimitSeconds = state.settings.timeLimitSeconds,
-                            palette = activePalette,
-                            compact = isCompactMobile,
-                            onTargetRingSelected = viewModel::setTargetRing,
-                            onModeSelected = viewModel::setPlayMode,
-                            onToggleTimedMode = { viewModel.setTimedMode(!state.settings.isTimedMode) }
-                        )
-                        StatsRibbonAndProgress(
-                            state = state,
-                            palette = activePalette,
-                            compact = isCompactMobile,
-                            onSequenceClick = { showSequenceSheet = true },
-                            onOpenRecords = viewModel::openHighScoresSheet
-                        )
-                        if (versusBannerState != null) {
-                            VersusHudBanner(
-                                versusState = versusBannerState,
-                                localCharacter = state.settings.selectedCharacter,
-                                localStageIndex = state.currentStageIndex,
-                                localClearedCount = state.clearedSlotsOnCurrentStage.size,
-                                localCompletedLines = state.completedStages.size,
-                                localTotalDarts = state.totalDartsThrown,
-                                stages = state.stages,
-                                ring = state.settings.targetRing,
-                                onOpenLobby = viewModel::openMultiplayerSheet,
-                                onLeaveMatch = {
-                                    viewModel.stopAiMatch()
-                                    leaveOnlineRoomAction?.invoke()
-                                }
-                            )
-                        }
-                    }
-
-                    // Centralized Hero Dartboard filling all remaining middle arena edge-to-edge
+                    // Center Hero Stage: Full-height square dartboard with zero top-bar height loss
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxHeight(),
                         contentAlignment = Alignment.Center
                     ) {
                         DartboardCanvas(
@@ -555,49 +391,75 @@ fun CrosslineGameScreen(
                             onClick = viewModel::openDailyChallengeSheet,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(top = 4.dp, start = 4.dp)
+                                .padding(top = 2.dp, start = 2.dp)
                         )
                         if (state.settings.playMode == PlayMode.SCORER && !state.isGameComplete) {
-                            Surface(
+                            ScorerFilmRunPill(
+                                palette = activePalette,
+                                onClick = openLivePracticeCamera,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(top = 4.dp, end = 4.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable(onClick = openLivePracticeCamera)
-                                    .testTag("scorer_film_run_pill"),
-                                shape = RoundedCornerShape(50),
-                                color = activePalette.surface.copy(alpha = 0.9f),
-                                border = BorderStroke(1.dp, activePalette.missColor.copy(alpha = 0.8f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Videocam,
-                                        contentDescription = stringResource(R.string.cd_open_practice_camera),
-                                        tint = activePalette.missColor,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.practice_cam_quick_pill),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = activePalette.textPrimary
-                                    )
-                                }
-                            }
+                                    .padding(top = 2.dp, end = 2.dp)
+                            )
                         }
                     }
 
+                    // Right Unified Command Console (scrollable on short screens so nothing ever clips)
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                            .width(consoleWidth)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(
+                            space = if (isMobileLandscape) 5.dp else 9.dp,
+                            alignment = Alignment.CenterVertically
+                        ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        FeedbackBanner(state = state, palette = activePalette, compact = isCompactMobile)
+                        if (!isMobileLandscape) {
+                            LandscapeConsoleBrandHeader(palette = activePalette)
+                        }
+                        ModeAndRingBar(
+                            targetRing = state.settings.targetRing,
+                            playMode = state.settings.playMode,
+                            isProUnlocked = state.isProUnlocked,
+                            isTimedMode = state.settings.isTimedMode,
+                            timeLimitSeconds = state.settings.timeLimitSeconds,
+                            palette = activePalette,
+                            compact = true,
+                            onTargetRingSelected = viewModel::setTargetRing,
+                            onModeSelected = viewModel::setPlayMode,
+                            onToggleTimedMode = { viewModel.setTimedMode(!state.settings.isTimedMode) }
+                        )
+                        StatsRibbonAndProgress(
+                            state = state,
+                            palette = activePalette,
+                            compact = isMobileLandscape || consoleWidth < 340.dp,
+                            onSequenceClick = { showSequenceSheet = true },
+                            onOpenRecords = viewModel::openHighScoresSheet
+                        )
+                        if (versusBannerState != null) {
+                            VersusHudBanner(
+                                versusState = versusBannerState,
+                                localCharacter = state.settings.selectedCharacter,
+                                localStageIndex = state.currentStageIndex,
+                                localClearedCount = state.clearedSlotsOnCurrentStage.size,
+                                localCompletedLines = state.completedStages.size,
+                                localTotalDarts = state.totalDartsThrown,
+                                stages = state.stages,
+                                ring = state.settings.targetRing,
+                                onOpenLobby = viewModel::openMultiplayerSheet,
+                                onLeaveMatch = {
+                                    viewModel.stopAiMatch()
+                                    leaveOnlineRoomAction?.invoke()
+                                }
+                            )
+                        }
+                        FeedbackBanner(
+                            state = state,
+                            palette = activePalette,
+                            compact = isMobileLandscape
+                        )
                         TargetControlDeck(
                             state = state,
                             isAiming = isAiming,
@@ -611,11 +473,165 @@ fun CrosslineGameScreen(
                             onPullDartsTapped = viewModel::onPullDarts,
                             onShowVictoryTapped = viewModel::openVictoryDialog,
                             palette = activePalette,
-                            compact = isCompactMobile
+                            compact = isMobileLandscape
                         )
                     }
                 }
-            }
+            } else {
+                // Portrait Arena for Mobile Portrait and Tablet Portrait:
+                // - On Mobile Portrait: streamlined chrome + edge-to-edge dartboard container (2dp side margin)
+                // - On Tablet Portrait: uncapped full-width hero dartboard + balanced centered top/bottom decks
+                val chromeMaxWidth = if (isTabletPortrait) 760.dp else 560.dp
+                val chromeHorizontalPadding = if (isTabletPortrait) 16.dp else 8.dp
+                val boardHorizontalPadding = if (isTabletPortrait) 10.dp else 2.dp
+                val sectionSpacing = when {
+                    isTabletPortrait -> 8.dp
+                    isShortMobilePortrait -> 2.dp
+                    else -> 4.dp
+                }
+                val compactChrome = !isTabletPortrait
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = if (isTabletPortrait) 8.dp else 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(sectionSpacing)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = chromeMaxWidth)
+                            .padding(horizontal = chromeHorizontalPadding),
+                        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        TopHeaderBar(
+                            selectedCharacter = state.settings.selectedCharacter,
+                            isMultiplayerActive = isMultiplayerActive,
+                            palette = activePalette,
+                            compact = compactChrome,
+                            onCyclePalette = viewModel::cycleNextPalette,
+                            onOpenCharacterPicker = { showCharacterSheet = true },
+                            onOpenMultiplayer = viewModel::openMultiplayerSheet,
+                            onOpenCosmetics = viewModel::openCosmeticsSheet,
+                            onRestart = viewModel::onRestartGame,
+                            onOpenSettings = { showSettingsSheet = true }
+                        )
+                        ModeAndRingBar(
+                            targetRing = state.settings.targetRing,
+                            playMode = state.settings.playMode,
+                            isProUnlocked = state.isProUnlocked,
+                            isTimedMode = state.settings.isTimedMode,
+                            timeLimitSeconds = state.settings.timeLimitSeconds,
+                            palette = activePalette,
+                            compact = compactChrome,
+                            onTargetRingSelected = viewModel::setTargetRing,
+                            onModeSelected = viewModel::setPlayMode,
+                            onToggleTimedMode = { viewModel.setTimedMode(!state.settings.isTimedMode) }
+                        )
+                        StatsRibbonAndProgress(
+                            state = state,
+                            palette = activePalette,
+                            compact = compactChrome,
+                            onSequenceClick = { showSequenceSheet = true },
+                            onOpenRecords = viewModel::openHighScoresSheet
+                        )
+                        if (versusBannerState != null) {
+                            VersusHudBanner(
+                                versusState = versusBannerState,
+                                localCharacter = state.settings.selectedCharacter,
+                                localStageIndex = state.currentStageIndex,
+                                localClearedCount = state.clearedSlotsOnCurrentStage.size,
+                                localCompletedLines = state.completedStages.size,
+                                localTotalDarts = state.totalDartsThrown,
+                                stages = state.stages,
+                                ring = state.settings.targetRing,
+                                onOpenLobby = viewModel::openMultiplayerSheet,
+                                onLeaveMatch = {
+                                    viewModel.stopAiMatch()
+                                    leaveOnlineRoomAction?.invoke()
+                                }
+                            )
+                        }
+                    }
+
+                    // Centralized Hero Dartboard filling full width & all remaining middle height (uncapped on tablets!)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = boardHorizontalPadding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DartboardCanvas(
+                            activeStage = state.activeStage,
+                            clearedSlots = state.clearedSlotsOnCurrentStage,
+                            completedStages = state.completedStages,
+                            currentVisitDarts = state.currentVisitDarts,
+                            playMode = state.settings.playMode,
+                            targetRing = state.settings.targetRing,
+                            bullRule = state.settings.bullRule,
+                            selectedCharacter = state.settings.selectedCharacter,
+                            boardTheme = state.settings.boardTheme,
+                            dartStyle = state.settings.dartStyle,
+                            lastThrowVisual = state.lastThrowVisual,
+                            isGameComplete = state.isGameComplete,
+                            activeRequiredSlot = state.activeRequiredSlot,
+                            isSteadyAimLocked = isSteadyAimLocked,
+                            onBoardImpact = viewModel::onBoardImpact,
+                            onAimingChanged = { isAiming = it },
+                            onSteadyStateChanged = { steady, pct ->
+                                isSteadyAim = steady
+                                steadinessPercent = pct
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        DailyStreakCornerPill(
+                            state = state,
+                            palette = activePalette,
+                            onClick = viewModel::openDailyChallengeSheet,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 2.dp, start = 4.dp)
+                        )
+                        if (state.settings.playMode == PlayMode.SCORER && !state.isGameComplete) {
+                            ScorerFilmRunPill(
+                                palette = activePalette,
+                                onClick = openLivePracticeCamera,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 2.dp, end = 4.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = if (isTabletPortrait) 720.dp else 560.dp)
+                            .padding(horizontal = chromeHorizontalPadding),
+                        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        FeedbackBanner(state = state, palette = activePalette, compact = compactChrome)
+                        TargetControlDeck(
+                            state = state,
+                            isAiming = isAiming,
+                            isSteadyAim = isSteadyAim,
+                            steadinessPercent = steadinessPercent,
+                            isSteadyAimLocked = isSteadyAimLocked,
+                            onToggleSteadyAimLock = { isSteadyAimLocked = !isSteadyAimLocked },
+                            onTargetTapped = viewModel::onTargetButtonTapped,
+                            onMissTapped = viewModel::onMissButtonTapped,
+                            onUndoTapped = viewModel::onUndo,
+                            onPullDartsTapped = viewModel::onPullDarts,
+                            onShowVictoryTapped = viewModel::openVictoryDialog,
+                            palette = activePalette,
+                            compact = compactChrome
+                        )
+                    }
+                }
             }
         }
     }
@@ -1082,72 +1098,127 @@ private fun TopHeaderBar(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.5.dp else 5.dp)
     ) {
-        // Centered Championship Title Lockup
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+        if (compact) {
+            // Razor-slim single-line flanked brand header on mobile portrait to maximize dartboard height
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "CROSSLINE",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = androidx.compose.ui.unit.TextUnit(
-                            if (compact) 21f else 25f,
-                            androidx.compose.ui.unit.TextUnitType.Sp
-                        ),
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = androidx.compose.ui.unit.TextUnit(
-                            if (compact) 1.8f else 2.2f,
-                            androidx.compose.ui.unit.TextUnitType.Sp
-                        )
-                    ),
-                    color = palette.primaryBright,
-                    maxLines = 1
-                )
-                Surface(
-                    shape = RoundedCornerShape(5.dp),
-                    color = palette.primaryDim.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.9f))
-                ) {
-                    Text(
-                        text = "DARTS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = androidx.compose.ui.unit.TextUnit(
-                                if (compact) 10.5f else 12f,
-                                androidx.compose.ui.unit.TextUnitType.Sp
-                            ),
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)
-                        ),
-                        color = palette.textPrimary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .width(if (compact) 156.dp else 196.dp)
-                    .height(2.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                androidx.compose.ui.graphics.Color.Transparent,
-                                palette.primaryAccent.copy(alpha = 0.7f),
-                                palette.primaryBright,
-                                palette.secondaryAccent.copy(alpha = 0.7f),
-                                androidx.compose.ui.graphics.Color.Transparent
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(androidx.compose.ui.graphics.Color.Transparent, palette.primaryAccent.copy(alpha = 0.7f))
                             )
                         )
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "CROSSLINE",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(1.6f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = palette.primaryBright,
+                        maxLines = 1
                     )
-            )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = palette.primaryDim.copy(alpha = 0.9f),
+                        border = BorderStroke(0.85.dp, palette.primaryAccent.copy(alpha = 0.9f))
+                    ) {
+                        Text(
+                            text = "DARTS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = androidx.compose.ui.unit.TextUnit(9.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = androidx.compose.ui.unit.TextUnit(1f, androidx.compose.ui.unit.TextUnitType.Sp)
+                            ),
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(palette.secondaryAccent.copy(alpha = 0.7f), androidx.compose.ui.graphics.Color.Transparent)
+                            )
+                        )
+                )
+            }
+        } else {
+            // Centered Championship Title Lockup on Tablet Portrait
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "CROSSLINE",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(2.2f, androidx.compose.ui.unit.TextUnitType.Sp)
+                        ),
+                        color = palette.primaryBright,
+                        maxLines = 1
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(5.dp),
+                        color = palette.primaryDim.copy(alpha = 0.9f),
+                        border = BorderStroke(1.dp, palette.primaryAccent.copy(alpha = 0.9f))
+                    ) {
+                        Text(
+                            text = "DARTS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)
+                            ),
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .width(196.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    palette.primaryAccent.copy(alpha = 0.7f),
+                                    palette.primaryBright,
+                                    palette.secondaryAccent.copy(alpha = 0.7f),
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
         }
 
         // User-Friendly Labeled Quick Action Dock (6 even accessible touch targets)
@@ -1328,7 +1399,7 @@ private fun HeaderActionSlot(
 ) {
     Surface(
         modifier = modifier
-            .heightIn(min = if (compact) 42.dp else 48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
@@ -2109,6 +2180,114 @@ private fun DailyStreakCornerPill(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isClearedToday || isLiveDaily) accentColor else palette.textPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LandscapeConsoleBrandHeader(palette: AppPalette) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(androidx.compose.ui.graphics.Color.Transparent, palette.primaryAccent.copy(alpha = 0.7f))
+                    )
+                )
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = "CROSSLINE",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = androidx.compose.ui.unit.TextUnit(1.8f, androidx.compose.ui.unit.TextUnitType.Sp)
+                ),
+                color = palette.primaryBright,
+                maxLines = 1
+            )
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = palette.primaryDim.copy(alpha = 0.9f),
+                border = BorderStroke(0.85.dp, palette.primaryAccent.copy(alpha = 0.9f))
+            ) {
+                Text(
+                    text = "DARTS",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = androidx.compose.ui.unit.TextUnit(9.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = androidx.compose.ui.unit.TextUnit(1f, androidx.compose.ui.unit.TextUnitType.Sp)
+                    ),
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(palette.secondaryAccent.copy(alpha = 0.7f), androidx.compose.ui.graphics.Color.Transparent)
+                    )
+                )
+        )
+    }
+}
+
+@Composable
+private fun ScorerFilmRunPill(
+    palette: AppPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val filmDesc = stringResource(R.string.cd_open_practice_camera)
+    Box(
+        modifier = modifier
+            .widthIn(min = 48.dp)
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = filmDesc, onClick = onClick)
+            .testTag("scorer_film_run_pill"),
+        contentAlignment = Alignment.TopEnd
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = palette.surface.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, palette.missColor.copy(alpha = 0.82f)),
+            shadowElevation = 3.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Videocam,
+                    contentDescription = filmDesc,
+                    tint = palette.missColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = stringResource(R.string.practice_cam_quick_pill),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary,
                     maxLines = 1
                 )
             }

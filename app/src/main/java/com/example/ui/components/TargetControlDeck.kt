@@ -534,7 +534,7 @@ private fun TargetTile(
 
     Surface(
         modifier = modifier
-            .heightIn(min = if (compact) 46.dp else 52.dp)
+            .heightIn(min = if (compact) 48.dp else 54.dp)
             .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
             .then(
                 if (canTap) {

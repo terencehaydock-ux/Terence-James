@@ -1279,6 +1279,50 @@ class ExampleUnitTest {
         assertEquals(79L, progress.todayBestTimeOrNull(103L))
         assertEquals(41, progress.todayBestDartsOrNull(103L))
     }
+
+    @Test
+    fun adaptiveArenaLayoutPolicyMaximizesBoardAcrossMobileAndTabletDimensions() {
+        // Phone Portrait (412 x 915dp)
+        assertEquals(
+            com.example.ui.components.ArenaLayoutMode.MOBILE_PORTRAIT,
+            com.example.ui.components.ArenaLayoutPolicy.classify(412f, 915f)
+        )
+        // Phone Landscape (844 x 390dp)
+        assertEquals(
+            com.example.ui.components.ArenaLayoutMode.MOBILE_LANDSCAPE,
+            com.example.ui.components.ArenaLayoutPolicy.classify(844f, 390f)
+        )
+        // Tablet Portrait (800 x 1280dp)
+        assertEquals(
+            com.example.ui.components.ArenaLayoutMode.TABLET_PORTRAIT,
+            com.example.ui.components.ArenaLayoutPolicy.classify(800f, 1280f)
+        )
+        // Tablet Landscape (1280 x 800dp)
+        assertEquals(
+            com.example.ui.components.ArenaLayoutMode.TABLET_LANDSCAPE,
+            com.example.ui.components.ArenaLayoutPolicy.classify(1280f, 800f)
+        )
+
+        // On 1280x800dp Tablet Landscape with 72dp rail, console stays compact enough for a huge ~780dp board
+        val tabletConsole = com.example.ui.components.ArenaLayoutPolicy.landscapeConsoleWidthDp(
+            totalWidthDp = 1280f,
+            totalHeightDp = 800f,
+            railWidthDp = 72f
+        )
+        val remainingBoardWidthTablet = 1280f - 72f - tabletConsole - 36f
+        assertTrue(tabletConsole in 308f..390f)
+        assertTrue(remainingBoardWidthTablet >= 750f)
+
+        // On 844x390dp Phone Landscape with 58dp rail, console leaves full 378dp vertical height for the board
+        val phoneConsole = com.example.ui.components.ArenaLayoutPolicy.landscapeConsoleWidthDp(
+            totalWidthDp = 844f,
+            totalHeightDp = 390f,
+            railWidthDp = 58f
+        )
+        val remainingBoardWidthPhone = 844f - 58f - phoneConsole - 22f
+        assertTrue(phoneConsole in 236f..296f)
+        assertTrue(remainingBoardWidthPhone >= 370f)
+    }
 }
 
 
