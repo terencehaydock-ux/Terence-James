@@ -19,13 +19,15 @@
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#how-it-works">How It Works</a>
+        <a href="#players">Players &amp; Badges</a>
+        <a href="#hall-of-fame">Hall of Fame</a>
+        <a href="#pub-league">Pub League</a>
         <a href="#features">Features</a>
         <a href="#pricing">Free vs. Pro</a>
-        <a href="#pub-team">Pub Teams</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://play.google.com/store/apps/details?id=com.aistudio.crosslinedarts.kxpqzm" target="_blank" rel="noopener noreferrer">
-        Get on Google Play
+      <a class="btn btn-primary btn-sm" href="downloads/CrosslineDarts.apk" download="CrosslineDarts.apk">
+        Download APK
       </a>
     </div>
   </header>
@@ -44,14 +46,25 @@
           <p class="hero-lead">
             Turn the dartboard into a fast, high-pressure accuracy circuit. Play Throw Arcade on your screen, score your real pub board, film your fastest attempt in-app, and put your local at #1 in the Pub vs. Pub League.
           </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.aistudio.crosslinedarts.kxpqzm" target="_blank" rel="noopener noreferrer">
-              Download Free on Google Play
+          <div class="hero-actions" id="download-apk">
+            <a class="btn btn-primary" href="downloads/CrosslineDarts.apk" download="CrosslineDarts.apk">
+              ⬇ Download Android APK (Free)
+            </a>
+            <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=com.aistudio.crosslinedarts.kxpqzm" target="_blank" rel="noopener noreferrer">
+              Google Play Store
             </a>
             <a class="btn btn-secondary" href="#pub-team">
               Pub Team 10-Pack (£15.92)
             </a>
           </div>
+          <details class="faq-item" style="margin: 0 0 18px; padding: 12px 16px; max-width: 540px;">
+            <summary style="font-size: 13.5px; color: var(--gold-bright);">How to install the Android APK (3 quick steps)</summary>
+            <p style="font-size: 13.5px; margin-top: 8px;">
+              1. Tap <strong>Download Android APK</strong> above on your Android phone or tablet.<br />
+              2. Open <code>CrosslineDarts.apk</code> from your browser Downloads or notification bar.<br />
+              3. If Android asks, tap <strong>Settings → Allow from this source</strong>, then tap <strong>Install</strong>.
+            </p>
+          </details>
           <div class="hero-meta">
             <span><i class="dot-green"></i> Free to play — no account required</span>
             <span><i class="dot-green"></i> Live Camera speed-run recording</span>
@@ -65,11 +78,57 @@
             <svg id="crosslineBoardSvg" viewBox="-120 -120 240 240" role="img" aria-label="Animated dartboard showing the active golden Crossline across opposite doubles and the bullseye"></svg>
           </div>
           <div class="stage-readout">
-            <div>
-              <span class="stage-label" id="stageCounter">Line 1 of 10 • Clockwise Sweep</span>
+            <div class="stage-meta">
+              <div class="stage-meta-top">
+                <span class="stage-label" id="stageCounter">Line 1 of 10 • Clockwise Sweep</span>
+                <span class="stage-timer-pill" id="stageTimer" aria-label="Elapsed preview time">⏱ 00:00</span>
+              </div>
               <span class="stage-targets" id="stageSummary">D11 • BULL • D6</span>
             </div>
-            <button type="button" class="stage-step-btn" id="nextLineBtn">Next Line →</button>
+            <div class="stage-actions">
+              <button type="button" class="stage-step-btn" id="nextLineBtn">Next Line →</button>
+              <div class="share-anchor">
+                <button
+                  type="button"
+                  class="stage-share-btn"
+                  id="shareStageBtn"
+                  aria-expanded="false"
+                  aria-controls="boardSharePopover"
+                  aria-label="Share current stage and time to WhatsApp or Twitter"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                  </svg>
+                  <span>Share</span>
+                </button>
+                <div class="share-popover" id="boardSharePopover" role="dialog" aria-label="Share current stage and time" hidden>
+                  <div class="share-popover-head">
+                    <span>Share Active Stage</span>
+                    <button type="button" class="share-close-btn" id="closeSharePopoverBtn" aria-label="Close share menu">✕</button>
+                  </div>
+                  <p class="share-preview-text" id="sharePreviewText"></p>
+                  <div class="share-platform-row">
+                    <a class="share-platform-btn share-whatsapp" id="shareWhatsAppLink" href="#" target="_blank" rel="noopener noreferrer">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.76 14.08c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.15.11-1.85-.12-.43-.14-.98-.32-1.68-.63-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.38 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.49.22.57.34.07.12.07.72-.17 1.4z"/>
+                      </svg>
+                      <span>WhatsApp</span>
+                    </a>
+                    <a class="share-platform-btn share-twitter" id="shareTwitterLink" href="#" target="_blank" rel="noopener noreferrer">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                      </svg>
+                      <span>Twitter / X</span>
+                    </a>
+                  </div>
+                  <button type="button" class="share-copy-btn" id="copyShareTextBtn">Copy Stage &amp; Time</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -116,8 +175,8 @@
         <div class="grid-3">
           <article class="card">
             <div class="icon-badge" aria-hidden="true">🎯</div>
-            <h3>Throw Arcade &amp; Live Scorer</h3>
-            <p>Throw directly on-screen with realistic steady-aim hand sway, or switch to Scorer mode to tap hits and track pace on your real sisal board.</p>
+            <h3>Broadcast Arena &amp; Live Scorer</h3>
+            <p>Throw on a textured sisal-grain bristle board under volumetric oche spotlights with a holographic optical reticle, fingertip chalk bursts, and an instant real-board Scorer toggle.</p>
           </article>
           <article class="card">
             <div class="icon-badge" aria-hidden="true">📹</div>
@@ -127,7 +186,7 @@
           <article class="card">
             <div class="icon-badge" aria-hidden="true">🍺</div>
             <h3>Pub vs. Pub National League</h3>
-            <p>Tag your local pub in your profile. Your pub's top 3 fastest players combine into an official squad average to battle every other pub on the board.</p>
+            <p>Tag your local pub in your profile. Your pub's top 3 fastest players combine into an official squad average synced live via cloud leaderboards.</p>
           </article>
           <article class="card">
             <div class="icon-badge" aria-hidden="true">🔥</div>
@@ -140,10 +199,378 @@
             <p>Race sharp AI profiles offline or create a 6-character live room code to go toe-to-toe against a friend across all 10 crosslines in real time.</p>
           </article>
           <article class="card">
-            <div class="icon-badge" aria-hidden="true">🏆</div>
-            <h3>Monthly Top 8 Video Finals</h3>
-            <p>Attach a YouTube proof link to your leaderboard record to qualify for the Video-Verified board and the Monthly Top 8 Finals bracket.</p>
+            <div class="icon-badge" aria-hidden="true">🏅</div>
+            <h3>Pro Throwers &amp; Custom Badges</h3>
+            <p>Equip photorealistic broadcast throwers with unique arm kinematics and pick from 12 metallic profile avatar badges that follow you across every leaderboard.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Broadcast Throwers & Custom Avatar Badge Studio -->
+    <section class="section" id="players">
+      <div class="container">
+        <div class="section-header">
+          <div class="pill">Broadcast Arena Roster &amp; Profile Identity</div>
+          <h2>Pro Throwers &amp; Custom Avatar Badges</h2>
+          <p>Every thrower now features a photorealistic broadcast portrait, organic articulated throwing-arm craft, and signature release rhythm — paired with 12 selectable profile medallions in Player Settings.</p>
+        </div>
+
+        <div class="roster-grid" id="throwerRosterGrid" role="group" aria-label="Playable Crossline Darts throwers">
+          <button type="button" class="thrower-card is-selected" data-thrower="Maya" aria-pressed="true">
+            <div class="thrower-portrait-wrap">
+              <img src="assets/players/maya.jpg" alt="Maya Ace — Street Sharpshooter broadcast portrait" loading="lazy" />
+              <span class="thrower-tier-pill is-free">Free</span>
+              <span class="thrower-fx-pill">Chalk Dust FX</span>
+            </div>
+            <div class="thrower-body">
+              <div class="thrower-head">
+                <h3>Maya "Ace"</h3>
+                <span class="thrower-role">Street Sharpshooter</span>
+              </div>
+              <p class="thrower-gear">Emerald jersey • Knit white wristband • Gold flights</p>
+              <div class="thrower-stats">
+                <span class="thrower-stat-chip">Tempo: Balanced</span>
+                <span class="thrower-stat-chip">Draw: 1.00×</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="thrower-card" data-thrower="Arthur" aria-pressed="false">
+            <div class="thrower-portrait-wrap">
+              <img src="assets/players/arthur.jpg" alt="Arthur The Baron — Classic Pub Legend broadcast portrait" loading="lazy" />
+              <span class="thrower-tier-pill is-pro">Pro</span>
+              <span class="thrower-fx-pill">Warm Chalk FX</span>
+            </div>
+            <div class="thrower-body">
+              <div class="thrower-head">
+                <h3>Arthur "The Baron"</h3>
+                <span class="thrower-role">Classic Pub Legend</span>
+              </div>
+              <p class="thrower-gear">Rolled white cuff • Gold dress watch • Crimson flights</p>
+              <div class="thrower-stats">
+                <span class="thrower-stat-chip">Tempo: Deep Draw</span>
+                <span class="thrower-stat-chip">Draw: 1.24×</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="thrower-card" data-thrower="Devon" aria-pressed="false">
+            <div class="thrower-portrait-wrap">
+              <img src="assets/players/devon.jpg" alt="Devon Viper — Championship Pro broadcast portrait" loading="lazy" />
+              <span class="thrower-tier-pill is-pro">Pro</span>
+              <span class="thrower-fx-pill">Gold Dust FX</span>
+            </div>
+            <div class="thrower-body">
+              <div class="thrower-head">
+                <h3>Devon "Viper"</h3>
+                <span class="thrower-role">Championship Pro</span>
+              </div>
+              <p class="thrower-gear">Black &amp; gold carbon sleeve • Tungsten amber darts</p>
+              <div class="thrower-stats">
+                <span class="thrower-stat-chip">Tempo: Snap Whip</span>
+                <span class="thrower-stat-chip">Thrust: 1.18×</span>
+              </div>
+            </div>
+          </button>
+
+          <button type="button" class="thrower-card" data-thrower="Chrome-9" aria-pressed="false">
+            <div class="thrower-portrait-wrap">
+              <img src="assets/players/chrome9.jpg" alt="Chrome-9 — Cyber Precision Unit broadcast portrait" loading="lazy" />
+              <span class="thrower-tier-pill is-pro">Pro</span>
+              <span class="thrower-fx-pill is-ion">Cyan Ion FX</span>
+            </div>
+            <div class="thrower-body">
+              <div class="thrower-head">
+                <h3>Chrome-9</h3>
+                <span class="thrower-role">Cyber Precision Unit</span>
+              </div>
+              <p class="thrower-gear">Hydraulic titanium servo arm • Cyan-gold pulse flights</p>
+              <div class="thrower-stats">
+                <span class="thrower-stat-chip">Tempo: Servo Lock</span>
+                <span class="thrower-stat-chip">Sway: 0.16×</span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Interactive Custom Player Avatar Studio -->
+        <div class="avatar-studio" aria-label="Interactive Player Profile Avatar Badge Studio">
+          <div class="avatar-preview-panel">
+            <div class="avatar-studio-kicker">Player Profile Settings Preview</div>
+            <div class="avatar-profile-card">
+              <div class="avatar-preview-ring" id="studioAvatarMount" aria-live="polite"></div>
+              <div class="avatar-profile-meta">
+                <div class="avatar-profile-name" id="studioNamePreview">Callum W.</div>
+                <div class="avatar-profile-pub" id="studioPubPreview">The Crown &amp; Anchor • Manchester</div>
+                <div class="avatar-profile-tags">
+                  <span class="avatar-badge-pill" id="studioBadgeLabel">Oche Crown</span>
+                  <span class="hof-char-tag" id="studioThrowerLabel">Maya "Ace"</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="avatar-custom-fields">
+              <div class="sim-field">
+                <label for="studioNameInput">Preview Display Name</label>
+                <input id="studioNameInput" class="sim-input" type="text" maxlength="24" value="Callum W." autocomplete="off" />
+              </div>
+              <div class="sim-field">
+                <label for="studioPubInput">Home Pub / Venue</label>
+                <input id="studioPubInput" class="sim-input" type="text" maxlength="36" value="The Crown & Anchor • Manchester" autocomplete="off" />
+              </div>
+            </div>
+            <p class="avatar-studio-note">
+              Click any thrower card above or any of the 12 metallic medallions on the right. Your chosen avatar icon syncs to your cloud profile and appears on the arena HUD and leaderboards.
+            </p>
+          </div>
+
+          <div class="avatar-picker-panel">
+            <div class="avatar-picker-head">
+              <div>
+                <h3>12 Custom Profile Avatar Medallions</h3>
+                <p>Switch between your equipped thrower portrait and 11 metallic darts &amp; pub emblems in-app.</p>
+              </div>
+              <span class="pill" style="margin-bottom:0;">Synced in App</span>
+            </div>
+            <div class="avatar-grid-12" id="avatarStudioGrid" role="radiogroup" aria-label="Select custom player avatar badge"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Circuit Hall of Fame -->
+    <section class="section" id="hall-of-fame">
+      <div class="container">
+        <div class="section-header">
+          <div class="pill">Official Honors Board • Global Circuit Records</div>
+          <h2>Global Circuit Hall of Fame</h2>
+          <p>The app is built for pure oche gameplay — explore the full All-Time, Monthly, and Weekly record holders across both Doubles and Trebles circuits right here on the web.</p>
+        </div>
+
+        <div class="hof-shell" aria-label="Global Circuit Hall of Fame">
+          <div class="hof-toolbar">
+            <div class="hof-period-tabs" role="tablist" aria-label="Hall of Fame timeframe">
+              <button type="button" class="hof-period-tab is-active" id="hofTabAllTime" role="tab" aria-selected="true" data-period="allTime">
+                <span>🏛</span>
+                <span>All-Time Records</span>
+              </button>
+              <button type="button" class="hof-period-tab" id="hofTabMonthly" role="tab" aria-selected="false" data-period="monthly">
+                <span>🏆</span>
+                <span>Monthly Champions</span>
+              </button>
+              <button type="button" class="hof-period-tab" id="hofTabWeekly" role="tab" aria-selected="false" data-period="weekly">
+                <span>⚡</span>
+                <span>Weekly Crown</span>
+              </button>
+            </div>
+
+            <div class="hof-mode-group">
+              <div class="hof-mode-switch" role="group" aria-label="Circuit mode">
+                <button type="button" class="hof-mode-btn is-active" data-hof-mode="doubles" aria-pressed="true">Doubles Circuit</button>
+                <button type="button" class="hof-mode-btn" data-hof-mode="trebles" aria-pressed="false">Trebles Pro</button>
+              </div>
+              <button type="button" class="hof-verified-toggle" id="hofVerifiedToggle" aria-pressed="false">
+                <span>✓</span>
+                <span>Video-Verified Only</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hof-banner-strip" aria-live="polite">
+            <div class="hof-banner-title">
+              <span aria-hidden="true">👑</span>
+              <span id="hofBannerHeadline">Showing <strong>All-Time World Records</strong> — Doubles Circuit</span>
+            </div>
+            <span class="hof-banner-meta" id="hofBannerMeta">10 Opposite Doubles • 10 Bullseyes • Click any plaque or row to inspect</span>
+          </div>
+
+          <!-- Four Flagship Crown Plaques -->
+          <div class="hof-crown-grid" id="hofCrownGrid" aria-label="Top category record holders"></div>
+
+          <!-- Filter & Search Bar -->
+          <div class="hof-subcontrols">
+            <div class="hof-cat-pills" role="group" aria-label="Rank Hall of Fame by metric">
+              <button type="button" class="hof-cat-pill is-active" data-hof-sort="time">Fastest Clock</button>
+              <button type="button" class="hof-cat-pill" data-hof-sort="darts">Fewest Darts</button>
+              <button type="button" class="hof-cat-pill" data-hof-sort="streak">Longest Hit Streak</button>
+              <button type="button" class="hof-cat-pill" data-hof-sort="clean">Clean 3-Dart Lines</button>
+            </div>
+            <div class="league-search-wrap">
+              <label for="hofSearchInput" style="position:absolute;left:-9999px;">Search record holder, pub, or town</label>
+              <input
+                type="search"
+                id="hofSearchInput"
+                class="league-search"
+                placeholder="Search player, pub, or town..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <!-- Global Circuit Honor Roll Table -->
+          <div class="league-table-wrap">
+            <table class="league-table" id="hofTable">
+              <thead>
+                <tr>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Record Holder &amp; Home Pub</th>
+                  <th scope="col">Best Clock</th>
+                  <th scope="col">Fewest Darts</th>
+                  <th scope="col">Streak &amp; Clean Lines</th>
+                  <th scope="col">Accuracy &amp; Set</th>
+                  <th scope="col" style="text-align:right;">Dossier</th>
+                </tr>
+              </thead>
+              <tbody id="hofTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Weekly & Monthly Honour Roll Timeline -->
+          <div class="hof-history-block">
+            <div class="hof-history-head">
+              <h3 id="hofHistoryHeading">Recent Monthly Champions &amp; Weekly Crown Holders — Doubles Circuit</h3>
+              <span class="hof-banner-meta">Updated every Sunday midnight (Weekly) &amp; 1st of month (Monthly Top 8 Finals)</span>
+            </div>
+            <div class="hof-history-grid">
+              <div class="hof-history-panel">
+                <div class="hof-history-panel-title">
+                  <span>🏆 Monthly Circuit Champions</span>
+                  <span>Top 8 Video Finals</span>
+                </div>
+                <ul class="hof-history-list" id="hofMonthlyHistoryList"></ul>
+              </div>
+              <div class="hof-history-panel">
+                <div class="hof-history-panel-title">
+                  <span>⚡ Weekly Crown Winners</span>
+                  <span>7-Day Global Sprint</span>
+                </div>
+                <ul class="hof-history-list" id="hofWeeklyHistoryList"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="league-footnote">
+            <span>Global Circuit Hall of Fame • Play on the Android app and link a YouTube proof clip to lock your run onto the Video-Verified honors board.</span>
+            <a href="#pub-league" style="color: var(--gold-bright); font-weight: 800; text-decoration: none;">
+              View National Pub vs. Pub Table ↓
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive National Pub vs. Pub League Standings Preview -->
+    <section class="section" id="pub-league">
+      <div class="container">
+        <div class="section-header">
+          <div class="pill">Interactive Preview • National Pub Table</div>
+          <h2>Pub vs. Pub League Standings</h2>
+          <p>Every pub with 3 or more ranked players combines its top 3 fastest circuit runs into one official squad average. Click any pub below to inspect its scoring trio.</p>
+        </div>
+
+        <div class="league-shell" aria-label="National Pub vs. Pub League standings preview">
+          <div class="league-top-bar">
+            <div class="league-mode-tabs" role="tablist" aria-label="Circuit mode">
+              <button type="button" class="league-tab is-active" id="modeDoublesBtn" role="tab" aria-selected="true" data-mode="doubles">
+                Doubles Circuit
+              </button>
+              <button type="button" class="league-tab" id="modeTreblesBtn" role="tab" aria-selected="false" data-mode="trebles">
+                Trebles Pro
+              </button>
+            </div>
+            <div class="league-leader-chip" id="leagueLeaderChip" aria-live="polite">
+              <span>🏆 Time to Beat:</span>
+              <strong id="leaderSummaryText">The Crown &amp; Anchor — 2:24.0 avg</strong>
+            </div>
+          </div>
+
+          <div class="league-controls">
+            <div class="league-region-pills" id="regionPills" role="group" aria-label="Filter by UK region">
+              <button type="button" class="region-pill is-active" data-region="all">All UK</button>
+              <button type="button" class="region-pill" data-region="North">North</button>
+              <button type="button" class="region-pill" data-region="Midlands">Midlands</button>
+              <button type="button" class="region-pill" data-region="London & South">London &amp; South</button>
+              <button type="button" class="region-pill" data-region="Scotland & Wales">Scotland &amp; Wales</button>
+            </div>
+            <div class="league-search-wrap">
+              <label for="leagueSearchInput" style="position:absolute;left:-9999px;">Search pub or town</label>
+              <input
+                type="search"
+                id="leagueSearchInput"
+                class="league-search"
+                placeholder="Search pub or town..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="league-table-wrap">
+            <table class="league-table" id="pubLeagueTable">
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="ascending">
+                    <button type="button" class="sort-btn is-sorted" data-sort="avgSec">
+                      Rank <span class="sort-arrow" aria-hidden="true">▲</span>
+                    </button>
+                  </th>
+                  <th scope="col">Pub &amp; Town</th>
+                  <th scope="col">
+                    <button type="button" class="sort-btn" data-sort="avgSec">
+                      Squad Avg Time <span class="sort-arrow" aria-hidden="true">↕</span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" class="sort-btn" data-sort="avgDarts">
+                      Avg Darts <span class="sort-arrow" aria-hidden="true">↕</span>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" class="sort-btn" data-sort="playersCount">
+                      Squad Size <span class="sort-arrow" aria-hidden="true">↕</span>
+                    </button>
+                  </th>
+                  <th scope="col">Form</th>
+                  <th scope="col" style="text-align:right;">Top 3</th>
+                </tr>
+              </thead>
+              <tbody id="pubLeagueBody"></tbody>
+            </table>
+          </div>
+
+          <details class="sim-panel" id="simPanel">
+            <summary>See where your local pub would rank — test your top 3 players' times</summary>
+            <form class="sim-form" id="squadSimForm">
+              <div class="sim-field">
+                <label for="simPubName">Your Pub Name</label>
+                <input id="simPubName" class="sim-input" type="text" maxlength="40" placeholder="The Red Lion" required />
+              </div>
+              <div class="sim-field">
+                <label for="simTime1">Player 1 (M:SS)</label>
+                <input id="simTime1" class="sim-input" type="text" maxlength="8" placeholder="2:34" required />
+              </div>
+              <div class="sim-field">
+                <label for="simTime2">Player 2 (M:SS)</label>
+                <input id="simTime2" class="sim-input" type="text" maxlength="8" placeholder="2:46" required />
+              </div>
+              <div class="sim-field">
+                <label for="simTime3">Player 3 (M:SS)</label>
+                <input id="simTime3" class="sim-input" type="text" maxlength="8" placeholder="2:52" required />
+              </div>
+              <div class="sim-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Preview Rank</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="clearSimBtn" hidden>Clear</button>
+              </div>
+            </form>
+            <p class="sim-feedback" id="simFeedback" hidden aria-live="polite"></p>
+          </details>
+
+          <div class="league-footnote">
+            <span>Illustrative national preview • Live rankings sync automatically in the Android app once 3 players tag the same pub.</span>
+            <a href="#pub-team" style="color: var(--gold-bright); font-weight: 800; text-decoration: none;">
+              Enter your pub squad →
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -164,14 +591,17 @@
             <div class="price-note">Full Doubles Circuit • No Subscriptions</div>
             <ul class="feature-list">
               <li>Complete 10-line Doubles + Bullseye circuit</li>
-              <li>Throw Arcade &amp; Live Board Scorer modes</li>
-              <li>In-app Live Camera video recording</li>
-              <li>Daily Crossline Challenge &amp; Practice Streaks</li>
+              <li>Broadcast sisal Throw Arcade &amp; Live Board Scorer</li>
+              <li>All 12 custom Player Profile avatar medallions</li>
+              <li>In-app Live Camera video recording &amp; Daily Streaks</li>
               <li>Global, Pubs, Friends &amp; Local Leaderboards</li>
               <li>VS AI &amp; real-time Online Multiplayer rooms</li>
             </ul>
+            <a class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" href="downloads/CrosslineDarts.apk" download="CrosslineDarts.apk">
+              ⬇ Download Android APK
+            </a>
             <a class="btn btn-secondary" style="width: 100%;" href="https://play.google.com/store/apps/details?id=com.aistudio.crosslinedarts.kxpqzm" target="_blank" rel="noopener noreferrer">
-              Download Free
+              Open on Google Play
             </a>
           </article>
 
@@ -182,7 +612,7 @@
             <ul class="feature-list">
               <li>Everything in Free</li>
               <li>Full 10-line <strong>Trebles Crossline</strong> mode</li>
-              <li>All Pro Thrower characters unlocked</li>
+              <li>All photorealistic Pro Throwers (Arthur, Devon, Chrome-9)</li>
               <li>Custom dropped-dart realism tuning</li>
               <li>All milestone Board Themes &amp; Dart Styles</li>
               <li>Lifetime unlock tied to your Google Play account</li>
@@ -271,6 +701,9 @@
         &nbsp;•&nbsp; © <span id="yearSpan"></span> Crossline Darts UK
       </div>
       <div class="footer-links">
+        <a href="#players">Players &amp; Badges</a>
+        <a href="#hall-of-fame">Hall of Fame</a>
+        <a href="#pub-league">Pub League</a>
         <a href="pub-team/">Pub Team Invite</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="mailto:support@crosslinedarts.co.uk">support@crosslinedarts.co.uk</a>
@@ -363,58 +796,201 @@
       svg.appendChild(el("circle", { cx: 0, cy: 0, r: 11, fill: "#1f7a44", stroke: "#6c7687", "stroke-width": 0.8 }));
       svg.appendChild(el("circle", { cx: 0, cy: 0, r: 5.2, fill: "#c92a2a", stroke: "#e5e9f0", "stroke-width": 0.6 }));
 
-      // Dynamic golden Crossline overlay layer
-      var overlay = el("g", {});
-      svg.appendChild(overlay);
+      // Dynamic golden Crossline overlay layer with smooth clockwise rotation & pulsing targets
+      var rotor = el("g", { class: "crossline-rotor" });
+      svg.appendChild(rotor);
 
-      var beamGlow = el("line", { stroke: "#ffd36b", "stroke-width": 5.5, "stroke-linecap": "round", opacity: 0.32 });
-      var beamCore = el("line", { stroke: "#ffd36b", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-dasharray": "4 3" });
-      var dotFirst = el("circle", { r: 6.2, fill: "#ffd36b", stroke: "#090d16", "stroke-width": 1.6 });
-      var dotSecond = el("circle", { r: 6.2, fill: "#ffd36b", stroke: "#090d16", "stroke-width": 1.6 });
-      var dotBull = el("circle", { cx: 0, cy: 0, r: 6.8, fill: "none", stroke: "#ffd36b", "stroke-width": 2 });
-      overlay.appendChild(beamGlow);
-      overlay.appendChild(beamCore);
-      overlay.appendChild(dotFirst);
-      overlay.appendChild(dotSecond);
-      overlay.appendChild(dotBull);
+      // Highlighted active opposite Double beds (aligned horizontally along D11 <-> D6 at 0 deg)
+      var wedgeFirst = el("path", {
+        class: "crossline-wedge-glow",
+        d: annularPath(84, 92, 171, 189),
+        fill: "#ffd36b",
+        stroke: "#ffd36b",
+        "stroke-width": 1.6
+      });
+      var wedgeSecond = el("path", {
+        class: "crossline-wedge-glow",
+        d: annularPath(84, 92, -9, 9),
+        fill: "#ffd36b",
+        stroke: "#ffd36b",
+        "stroke-width": 1.6
+      });
+      rotor.appendChild(wedgeFirst);
+      rotor.appendChild(wedgeSecond);
+
+      // Golden crossline laser beam (soft pulsing aura + animated flowing core)
+      var beamGlow = el("line", {
+        class: "crossline-beam-glow",
+        x1: -88, y1: 0, x2: 88, y2: 0,
+        stroke: "#ffd36b",
+        "stroke-width": 6.5,
+        "stroke-linecap": "round"
+      });
+      var beamCore = el("line", {
+        class: "crossline-beam-core",
+        x1: -88, y1: 0, x2: 88, y2: 0,
+        stroke: "#ffd36b",
+        "stroke-width": 2.2,
+        "stroke-linecap": "round",
+        "stroke-dasharray": "4 3"
+      });
+      rotor.appendChild(beamGlow);
+      rotor.appendChild(beamCore);
+
+      // Expanding pulse rings + breathing golden target cores on both opposite doubles
+      rotor.appendChild(el("circle", {
+        class: "crossline-pulse-ring",
+        cx: -88, cy: 0, r: 7.2,
+        fill: "none", stroke: "#ffd36b", "stroke-width": 2.1
+      }));
+      rotor.appendChild(el("circle", {
+        class: "crossline-pulse-ring",
+        cx: 88, cy: 0, r: 7.2,
+        fill: "none", stroke: "#ffd36b", "stroke-width": 2.1
+      }));
+      rotor.appendChild(el("circle", {
+        class: "crossline-target-core",
+        cx: -88, cy: 0, r: 5.8,
+        fill: "#ffd36b", stroke: "#090d16", "stroke-width": 1.6
+      }));
+      rotor.appendChild(el("circle", {
+        class: "crossline-target-core",
+        cx: 88, cy: 0, r: 5.8,
+        fill: "#ffd36b", stroke: "#090d16", "stroke-width": 1.6
+      }));
+
+      // Center Bullseye target pulse ring + glowing core ring
+      svg.appendChild(el("circle", {
+        class: "crossline-pulse-ring crossline-pulse-ring-bull",
+        cx: 0, cy: 0, r: 7.6,
+        fill: "none", stroke: "#ffd36b", "stroke-width": 2.2
+      }));
+      svg.appendChild(el("circle", {
+        class: "crossline-target-core crossline-target-core-bull",
+        cx: 0, cy: 0, r: 6.8,
+        fill: "none", stroke: "#ffd36b", "stroke-width": 2.2
+      }));
+
+      var stageTimer = document.getElementById("stageTimer");
+      var shareStageBtn = document.getElementById("shareStageBtn");
+      var boardSharePopover = document.getElementById("boardSharePopover");
+      var closeSharePopoverBtn = document.getElementById("closeSharePopoverBtn");
+      var sharePreviewText = document.getElementById("sharePreviewText");
+      var shareWhatsAppLink = document.getElementById("shareWhatsAppLink");
+      var shareTwitterLink = document.getElementById("shareTwitterLink");
+      var copyShareTextBtn = document.getElementById("copyShareTextBtn");
 
       var currentStage = 0;
+      var cumulativeRotationDeg = 0;
+      var previewElapsedSeconds = 0;
+
+      function formatTimerClock(sec) {
+        var mins = Math.floor(sec / 60);
+        var rem = sec % 60;
+        return String(mins).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+      }
+
+      function buildStageSharePayload() {
+        var st = STAGES[currentStage];
+        var stageNum = currentStage + 1;
+        var targets = "D" + st.first + " • BULL • D" + st.second;
+        var timeStr = formatTimerClock(previewElapsedSeconds);
+        var message = "🎯 Crossline Darts — Line " + stageNum + "/10 (" + targets + ") at " + timeStr + "! Can you beat my pace around the clock?";
+        var fullWithUrl = message + " https://crosslinedarts.co.uk";
+        return {
+          message: message,
+          fullWithUrl: fullWithUrl,
+          whatsappUrl: "https://wa.me/?text=" + encodeURIComponent(fullWithUrl),
+          twitterUrl: "https://twitter.com/intent/tweet?text=" + encodeURIComponent(message) + "&url=" + encodeURIComponent("https://crosslinedarts.co.uk") + "&hashtags=CrosslineDarts,Darts"
+        };
+      }
+
+      function updateShareLinks() {
+        var payload = buildStageSharePayload();
+        if (sharePreviewText) sharePreviewText.textContent = payload.message;
+        if (shareWhatsAppLink) shareWhatsAppLink.href = payload.whatsappUrl;
+        if (shareTwitterLink) shareTwitterLink.href = payload.twitterUrl;
+      }
+
+      function setSharePopoverOpen(open) {
+        if (!boardSharePopover || !shareStageBtn) return;
+        if (open) updateShareLinks();
+        boardSharePopover.hidden = !open;
+        shareStageBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
       function renderStage(idx) {
         var st = STAGES[idx];
-        var angle1 = -90 + BOARD_NUMBERS.indexOf(st.first) * 18;
-        var angle2 = -90 + BOARD_NUMBERS.indexOf(st.second) * 18;
-        var p1 = polar(88, angle1);
-        var p2 = polar(88, angle2);
-
-        beamGlow.setAttribute("x1", p1.x.toFixed(2));
-        beamGlow.setAttribute("y1", p1.y.toFixed(2));
-        beamGlow.setAttribute("x2", p2.x.toFixed(2));
-        beamGlow.setAttribute("y2", p2.y.toFixed(2));
-
-        beamCore.setAttribute("x1", p1.x.toFixed(2));
-        beamCore.setAttribute("y1", p1.y.toFixed(2));
-        beamCore.setAttribute("x2", p2.x.toFixed(2));
-        beamCore.setAttribute("y2", p2.y.toFixed(2));
-
-        dotFirst.setAttribute("cx", p1.x.toFixed(2));
-        dotFirst.setAttribute("cy", p1.y.toFixed(2));
-        dotSecond.setAttribute("cx", p2.x.toFixed(2));
-        dotSecond.setAttribute("cy", p2.y.toFixed(2));
-
+        rotor.style.transform = "rotate(" + cumulativeRotationDeg + "deg)";
         stageCounter.textContent = "Line " + (idx + 1) + " of 10 • Clockwise Sweep";
         stageSummary.textContent = "D" + st.first + " • BULL • D" + st.second;
+        updateShareLinks();
+      }
+
+      function advanceStage() {
+        currentStage = (currentStage + 1) % STAGES.length;
+        cumulativeRotationDeg += 18;
+        renderStage(currentStage);
       }
 
       renderStage(currentStage);
-      var timer = setInterval(function () {
-        currentStage = (currentStage + 1) % STAGES.length;
-        renderStage(currentStage);
-      }, 2600);
+      var timer = setInterval(advanceStage, 2600);
+      setInterval(function () {
+        previewElapsedSeconds += 1;
+        if (stageTimer) stageTimer.textContent = "⏱ " + formatTimerClock(previewElapsedSeconds);
+        if (boardSharePopover && !boardSharePopover.hidden) {
+          updateShareLinks();
+        }
+      }, 1000);
 
       nextLineBtn.addEventListener("click", function () {
         clearInterval(timer);
-        currentStage = (currentStage + 1) % STAGES.length;
-        renderStage(currentStage);
+        advanceStage();
+      });
+
+      if (shareStageBtn) {
+        shareStageBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          setSharePopoverOpen(boardSharePopover.hidden);
+        });
+      }
+
+      if (closeSharePopoverBtn) {
+        closeSharePopoverBtn.addEventListener("click", function () {
+          setSharePopoverOpen(false);
+        });
+      }
+
+      if (copyShareTextBtn) {
+        copyShareTextBtn.addEventListener("click", function () {
+          var payload = buildStageSharePayload();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(payload.fullWithUrl).then(function () {
+              copyShareTextBtn.textContent = "✓ Copied to Clipboard";
+              setTimeout(function () {
+                copyShareTextBtn.textContent = "Copy Stage & Time";
+              }, 1800);
+            });
+          } else {
+            copyShareTextBtn.textContent = "✓ Ready to Share";
+            setTimeout(function () {
+              copyShareTextBtn.textContent = "Copy Stage & Time";
+            }, 1800);
+          }
+        });
+      }
+
+      document.addEventListener("click", function (e) {
+        if (boardSharePopover && !boardSharePopover.hidden && !boardSharePopover.contains(e.target) && e.target !== shareStageBtn) {
+          setSharePopoverOpen(false);
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && boardSharePopover && !boardSharePopover.hidden) {
+          setSharePopoverOpen(false);
+          shareStageBtn.focus();
+        }
       });
 
       // Safe Pub Team invite form redirect
@@ -430,6 +1006,1319 @@
           pubCodeInput.style.borderColor = "#ef4444";
         }
       });
+
+      // Interactive National Pub vs. Pub League Standings Preview
+      var LEAGUE_DATA = {
+        doubles: [
+          {
+            id: "d-crown",
+            pub: "The Crown & Anchor",
+            town: "Manchester",
+            region: "North",
+            playersCount: 10,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 2",
+            trio: [
+              { name: "Callum W.", sec: 138.4, darts: 52 },
+              { name: "Daz Bennett", sec: 144.2, darts: 55 },
+              { name: "Kieran Shaw", sec: 149.4, darts: 58 }
+            ]
+          },
+          {
+            id: "d-railway",
+            pub: "The Railway Arms",
+            town: "Leeds",
+            region: "North",
+            playersCount: 9,
+            verified: true,
+            trend: "steady",
+            trendLabel: "• 0",
+            trio: [
+              { name: "Liam Thornton", sec: 143.0, darts: 54 },
+              { name: "Gareth P.", sec: 148.5, darts: 57 },
+              { name: "Tom Ellis", sec: 154.0, darts: 59 }
+            ]
+          },
+          {
+            id: "d-bull",
+            pub: "The Black Bull",
+            town: "Birmingham",
+            region: "Midlands",
+            playersCount: 8,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 1",
+            trio: [
+              { name: "Devon Harper", sec: 147.6, darts: 56 },
+              { name: "Shane O'Neill", sec: 152.1, darts: 58 },
+              { name: "Reece Patel", sec: 157.8, darts: 61 }
+            ]
+          },
+          {
+            id: "d-coach",
+            pub: "The Coach & Horses",
+            town: "Croydon",
+            region: "London & South",
+            playersCount: 10,
+            verified: true,
+            trend: "down",
+            trendLabel: "▼ 1",
+            trio: [
+              { name: "Maya Brooks", sec: 150.2, darts: 57 },
+              { name: "Jamie Ward", sec: 156.4, darts: 60 },
+              { name: "Scott Reid", sec: 161.4, darts: 63 }
+            ]
+          },
+          {
+            id: "d-thistle",
+            pub: "The Golden Thistle",
+            town: "Glasgow",
+            region: "Scotland & Wales",
+            playersCount: 7,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 3",
+            trio: [
+              { name: "Fraser Reid", sec: 153.5, darts: 59 },
+              { name: "Ewan McLeod", sec: 159.0, darts: 61 },
+              { name: "Craig Miller", sec: 165.0, darts: 64 }
+            ]
+          },
+          {
+            id: "d-swan",
+            pub: "The White Swan",
+            town: "Nottingham",
+            region: "Midlands",
+            playersCount: 6,
+            verified: false,
+            trend: "steady",
+            trendLabel: "• 0",
+            trio: [
+              { name: "Arthur Bell", sec: 158.0, darts: 61 },
+              { name: "Pete Collins", sec: 164.3, darts: 64 },
+              { name: "Danny Lowe", sec: 169.2, darts: 66 }
+            ]
+          },
+          {
+            id: "d-harbour",
+            pub: "The Harbour Tap",
+            town: "Bristol",
+            region: "London & South",
+            playersCount: 5,
+            verified: false,
+            trend: "up",
+            trendLabel: "▲ 1",
+            trio: [
+              { name: "Owen Davies", sec: 162.8, darts: 63 },
+              { name: "Ben Foster", sec: 168.4, darts: 65 },
+              { name: "Sam Turner", sec: 174.3, darts: 69 }
+            ]
+          },
+          {
+            id: "d-dragon",
+            pub: "The Red Dragon Inn",
+            town: "Cardiff",
+            region: "Scotland & Wales",
+            playersCount: 6,
+            verified: true,
+            trend: "down",
+            trendLabel: "▼ 2",
+            trio: [
+              { name: "Rhys Evans", sec: 166.5, darts: 64 },
+              { name: "Gavin Price", sec: 173.1, darts: 67 },
+              { name: "Lewis Morgan", sec: 179.4, darts: 70 }
+            ]
+          }
+        ],
+        trebles: [
+          {
+            id: "t-bull",
+            pub: "The Black Bull",
+            town: "Birmingham",
+            region: "Midlands",
+            playersCount: 8,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 1",
+            trio: [
+              { name: "Devon Harper", sec: 121.4, darts: 46 },
+              { name: "Shane O'Neill", sec: 126.8, darts: 49 },
+              { name: "Reece Patel", sec: 132.2, darts: 51 }
+            ]
+          },
+          {
+            id: "t-crown",
+            pub: "The Crown & Anchor",
+            town: "Manchester",
+            region: "North",
+            playersCount: 10,
+            verified: true,
+            trend: "down",
+            trendLabel: "▼ 1",
+            trio: [
+              { name: "Callum W.", sec: 124.0, darts: 47 },
+              { name: "Daz Bennett", sec: 129.5, darts: 50 },
+              { name: "Kieran Shaw", sec: 134.9, darts: 52 }
+            ]
+          },
+          {
+            id: "t-coach",
+            pub: "The Coach & Horses",
+            town: "Croydon",
+            region: "London & South",
+            playersCount: 10,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 2",
+            trio: [
+              { name: "Maya Brooks", sec: 128.6, darts: 49 },
+              { name: "Jamie Ward", sec: 134.2, darts: 51 },
+              { name: "Scott Reid", sec: 139.0, darts: 54 }
+            ]
+          },
+          {
+            id: "t-railway",
+            pub: "The Railway Arms",
+            town: "Leeds",
+            region: "North",
+            playersCount: 9,
+            verified: true,
+            trend: "steady",
+            trendLabel: "• 0",
+            trio: [
+              { name: "Liam Thornton", sec: 132.1, darts: 50 },
+              { name: "Gareth P.", sec: 137.4, darts: 53 },
+              { name: "Tom Ellis", sec: 143.0, darts: 55 }
+            ]
+          },
+          {
+            id: "t-thistle",
+            pub: "The Golden Thistle",
+            town: "Glasgow",
+            region: "Scotland & Wales",
+            playersCount: 7,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 1",
+            trio: [
+              { name: "Fraser Reid", sec: 136.8, darts: 52 },
+              { name: "Ewan McLeod", sec: 142.2, darts: 55 },
+              { name: "Craig Miller", sec: 147.9, darts: 57 }
+            ]
+          },
+          {
+            id: "t-dragon",
+            pub: "The Red Dragon Inn",
+            town: "Cardiff",
+            region: "Scotland & Wales",
+            playersCount: 6,
+            verified: true,
+            trend: "up",
+            trendLabel: "▲ 2",
+            trio: [
+              { name: "Rhys Evans", sec: 141.5, darts: 54 },
+              { name: "Gavin Price", sec: 147.0, darts: 57 },
+              { name: "Lewis Morgan", sec: 152.6, darts: 59 }
+            ]
+          },
+          {
+            id: "t-swan",
+            pub: "The White Swan",
+            town: "Nottingham",
+            region: "Midlands",
+            playersCount: 6,
+            verified: false,
+            trend: "down",
+            trendLabel: "▼ 1",
+            trio: [
+              { name: "Arthur Bell", sec: 145.2, darts: 56 },
+              { name: "Pete Collins", sec: 151.4, darts: 59 },
+              { name: "Danny Lowe", sec: 156.9, darts: 61 }
+            ]
+          },
+          {
+            id: "t-harbour",
+            pub: "The Harbour Tap",
+            town: "Bristol",
+            region: "London & South",
+            playersCount: 5,
+            verified: false,
+            trend: "steady",
+            trendLabel: "• 0",
+            trio: [
+              { name: "Owen Davies", sec: 149.8, darts: 58 },
+              { name: "Ben Foster", sec: 155.3, darts: 60 },
+              { name: "Sam Turner", sec: 161.2, darts: 63 }
+            ]
+          }
+        ]
+      };
+
+      var leagueState = {
+        mode: "doubles",
+        region: "all",
+        query: "",
+        sortKey: "avgSec",
+        sortDir: "asc",
+        expandedId: "d-crown",
+        simulatedPub: null
+      };
+
+      var pubLeagueBody = document.getElementById("pubLeagueBody");
+      var leaderSummaryText = document.getElementById("leaderSummaryText");
+      var leagueSearchInput = document.getElementById("leagueSearchInput");
+      var modeTabs = document.querySelectorAll(".league-tab");
+      var regionPills = document.querySelectorAll(".region-pill");
+      var sortButtons = document.querySelectorAll(".sort-btn");
+      var squadSimForm = document.getElementById("squadSimForm");
+      var clearSimBtn = document.getElementById("clearSimBtn");
+      var simFeedback = document.getElementById("simFeedback");
+
+      function formatClock(totalSeconds) {
+        var rounded = Math.round(totalSeconds * 10) / 10;
+        var mins = Math.floor(rounded / 60);
+        var secs = (rounded - mins * 60).toFixed(1);
+        if (Number(secs) < 10) secs = "0" + secs;
+        return mins + ":" + secs;
+      }
+
+      function parseTimeInput(raw) {
+        var text = String(raw || "").trim();
+        if (!text) return NaN;
+        if (/^\d+(\.\d+)?$/.test(text)) {
+          var numeric = parseFloat(text);
+          return numeric >= 30 && numeric <= 1800 ? numeric : NaN;
+        }
+        var match = text.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
+        if (!match) return NaN;
+        var mins = parseInt(match[1], 10);
+        var secs = parseFloat(match[2]);
+        if (secs >= 60) return NaN;
+        var total = mins * 60 + secs;
+        return total >= 30 && total <= 1800 ? total : NaN;
+      }
+
+      function computeEntry(item) {
+        var sumSec = item.trio[0].sec + item.trio[1].sec + item.trio[2].sec;
+        var sumDarts = item.trio[0].darts + item.trio[1].darts + item.trio[2].darts;
+        return {
+          id: item.id,
+          pub: item.pub,
+          town: item.town,
+          region: item.region,
+          playersCount: item.playersCount,
+          verified: item.verified,
+          simulated: Boolean(item.simulated),
+          trend: item.trend,
+          trendLabel: item.trendLabel,
+          trio: item.trio,
+          avgSec: sumSec / 3,
+          avgDarts: sumDarts / 3
+        };
+      }
+
+      function htmlEl(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderLeagueTable() {
+        var rawList = LEAGUE_DATA[leagueState.mode].slice();
+        if (leagueState.simulatedPub) {
+          rawList.push(leagueState.simulatedPub);
+        }
+
+        // Compute national rank by fastest squad average time across all pubs in the active circuit
+        var rankedAll = rawList.map(computeEntry).sort(function (a, b) {
+          return a.avgSec - b.avgSec;
+        });
+        rankedAll.forEach(function (entry, index) {
+          entry.nationalRank = index + 1;
+        });
+
+        if (rankedAll.length > 0) {
+          leaderSummaryText.textContent =
+            rankedAll[0].pub + " — " + formatClock(rankedAll[0].avgSec) + " avg";
+        }
+
+        if (leagueState.simulatedPub) {
+          for (var s = 0; s < rankedAll.length; s++) {
+            if (rankedAll[s].id === "sim-user-pub") {
+              var modeLabel = leagueState.mode === "doubles" ? "Doubles Circuit" : "Trebles Pro";
+              simFeedback.hidden = false;
+              simFeedback.style.color = "var(--emerald)";
+              simFeedback.textContent =
+                rankedAll[s].pub +
+                " projects at #" +
+                rankedAll[s].nationalRank +
+                " nationally in " +
+                modeLabel +
+                " with a " +
+                formatClock(rankedAll[s].avgSec) +
+                " squad average!";
+              break;
+            }
+          }
+        }
+
+        // Filter by region & search query
+        var q = leagueState.query.trim().toLowerCase();
+        var visible = rankedAll.filter(function (entry) {
+          var regionMatch = leagueState.region === "all" || entry.region === leagueState.region || entry.simulated;
+          var queryMatch =
+            !q ||
+            entry.pub.toLowerCase().indexOf(q) !== -1 ||
+            entry.town.toLowerCase().indexOf(q) !== -1 ||
+            entry.region.toLowerCase().indexOf(q) !== -1;
+          return regionMatch && queryMatch;
+        });
+
+        // Sort visible rows
+        visible.sort(function (a, b) {
+          var diff = a[leagueState.sortKey] - b[leagueState.sortKey];
+          if (diff === 0) diff = a.avgSec - b.avgSec;
+          return leagueState.sortDir === "asc" ? diff : -diff;
+        });
+
+        // Update sort button visual indicators
+        sortButtons.forEach(function (btn) {
+          var key = btn.getAttribute("data-sort");
+          var arrow = btn.querySelector(".sort-arrow");
+          var th = btn.closest("th");
+          if (key === leagueState.sortKey) {
+            btn.classList.add("is-sorted");
+            if (arrow) arrow.textContent = leagueState.sortDir === "asc" ? "▲" : "▼";
+            if (th) th.setAttribute("aria-sort", leagueState.sortDir === "asc" ? "ascending" : "descending");
+          } else {
+            btn.classList.remove("is-sorted");
+            if (arrow) arrow.textContent = "↕";
+            if (th) th.removeAttribute("aria-sort");
+          }
+        });
+
+        // Rebuild tbody safely using DOM nodes
+        while (pubLeagueBody.firstChild) {
+          pubLeagueBody.removeChild(pubLeagueBody.firstChild);
+        }
+
+        if (visible.length === 0) {
+          var emptyRow = document.createElement("tr");
+          var emptyCell = htmlEl("td", "league-empty", "No pubs match your filter yet — try switching region or clearing search.");
+          emptyCell.colSpan = 7;
+          emptyRow.appendChild(emptyCell);
+          pubLeagueBody.appendChild(emptyRow);
+          return;
+        }
+
+        visible.forEach(function (entry) {
+          var isExpanded = leagueState.expandedId === entry.id;
+          var rowClasses = ["league-row"];
+          if (entry.nationalRank === 1 && !entry.simulated) rowClasses.push("is-podium-1");
+          if (entry.simulated) rowClasses.push("is-simulated");
+          if (isExpanded) rowClasses.push("is-expanded");
+
+          var tr = htmlEl("tr", rowClasses.join(" "));
+          tr.setAttribute("data-pub-id", entry.id);
+
+          // Rank cell
+          var tdRank = document.createElement("td");
+          var medalClass = "rank-medal" + (entry.nationalRank <= 3 ? " rank-" + entry.nationalRank : "");
+          tdRank.appendChild(htmlEl("span", medalClass, "#" + entry.nationalRank));
+          tr.appendChild(tdRank);
+
+          // Pub & Town cell
+          var tdPub = document.createElement("td");
+          var idWrap = htmlEl("div", "pub-identity");
+          var nameLine = htmlEl("div", "pub-name-line");
+          nameLine.appendChild(htmlEl("span", "pub-name", entry.pub));
+          if (entry.simulated) {
+            nameLine.appendChild(htmlEl("span", "badge-verified badge-sim", "Your Preview"));
+          } else if (entry.verified) {
+            nameLine.appendChild(htmlEl("span", "badge-verified", "✓ Video Verified"));
+          }
+          idWrap.appendChild(nameLine);
+          idWrap.appendChild(htmlEl("span", "pub-meta", entry.town + " • " + entry.region));
+          tdPub.appendChild(idWrap);
+          tr.appendChild(tdPub);
+
+          // Squad Avg Time cell
+          var tdTime = document.createElement("td");
+          tdTime.appendChild(htmlEl("span", "mono-stat", formatClock(entry.avgSec)));
+          tdTime.appendChild(htmlEl("span", "mono-sub", "Top 3 mean"));
+          tr.appendChild(tdTime);
+
+          // Avg Darts cell
+          var tdDarts = document.createElement("td");
+          tdDarts.appendChild(htmlEl("span", "mono-stat", entry.avgDarts.toFixed(1)));
+          tdDarts.appendChild(htmlEl("span", "mono-sub", "darts / run"));
+          tr.appendChild(tdDarts);
+
+          // Squad size cell
+          var tdSquad = document.createElement("td");
+          tdSquad.appendChild(htmlEl("strong", "", entry.playersCount + " ranked"));
+          tdSquad.appendChild(htmlEl("span", "mono-sub", "Top 3 count"));
+          tr.appendChild(tdSquad);
+
+          // Form cell
+          var tdTrend = document.createElement("td");
+          var trendClass = "trend-chip trend-" + entry.trend;
+          tdTrend.appendChild(htmlEl("span", trendClass, entry.trendLabel));
+          tr.appendChild(tdTrend);
+
+          // Expand toggle cell
+          var tdAction = document.createElement("td");
+          tdAction.style.textAlign = "right";
+          var toggleBtn = htmlEl("button", "expand-btn", isExpanded ? "Hide ▴" : "Squad ▾");
+          toggleBtn.type = "button";
+          toggleBtn.setAttribute("aria-expanded", String(isExpanded));
+          toggleBtn.setAttribute("aria-label", (isExpanded ? "Hide" : "Show") + " top 3 scoring players for " + entry.pub);
+          tdAction.appendChild(toggleBtn);
+          tr.appendChild(tdAction);
+
+          tr.addEventListener("click", function () {
+            leagueState.expandedId = leagueState.expandedId === entry.id ? null : entry.id;
+            renderLeagueTable();
+          });
+
+          pubLeagueBody.appendChild(tr);
+
+          // Expanded Top-3 Squad Breakdown Drawer
+          if (isExpanded) {
+            var detailTr = htmlEl("tr", "squad-detail-row");
+            var detailTd = document.createElement("td");
+            detailTd.colSpan = 7;
+
+            var drawer = htmlEl("div", "squad-drawer");
+            var head = htmlEl("div", "squad-drawer-head");
+            head.appendChild(htmlEl("div", "squad-drawer-title", entry.pub + " — Scoring Trio Breakdown"));
+            var formulaText =
+              "(" +
+              formatClock(entry.trio[0].sec) +
+              " + " +
+              formatClock(entry.trio[1].sec) +
+              " + " +
+              formatClock(entry.trio[2].sec) +
+              ") ÷ 3 = " +
+              formatClock(entry.avgSec);
+            head.appendChild(htmlEl("div", "squad-formula", formulaText));
+            drawer.appendChild(head);
+
+            var grid = htmlEl("div", "squad-players-grid");
+            entry.trio.forEach(function (player, pIdx) {
+              var card = htmlEl("div", "squad-player-card");
+              var top = htmlEl("div", "squad-player-top");
+              top.appendChild(htmlEl("span", "squad-player-name", player.name));
+              top.appendChild(htmlEl("span", "squad-player-slot", "Scorer #" + (pIdx + 1)));
+              card.appendChild(top);
+
+              var stats = htmlEl("div", "squad-player-stats");
+              var timeSpan = document.createElement("span");
+              timeSpan.appendChild(document.createTextNode("Best: "));
+              timeSpan.appendChild(htmlEl("strong", "", formatClock(player.sec)));
+              var dartsSpan = document.createElement("span");
+              dartsSpan.appendChild(htmlEl("strong", "", String(player.darts)));
+              dartsSpan.appendChild(document.createTextNode(" darts"));
+              stats.appendChild(timeSpan);
+              stats.appendChild(dartsSpan);
+              card.appendChild(stats);
+
+              grid.appendChild(card);
+            });
+
+            drawer.appendChild(grid);
+            detailTd.appendChild(drawer);
+            detailTr.appendChild(detailTd);
+            pubLeagueBody.appendChild(detailTr);
+          }
+        });
+      }
+
+      modeTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var nextMode = tab.getAttribute("data-mode");
+          if (nextMode === leagueState.mode) return;
+          leagueState.mode = nextMode;
+          leagueState.expandedId = LEAGUE_DATA[nextMode][0].id;
+          modeTabs.forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", String(active));
+          });
+          renderLeagueTable();
+        });
+      });
+
+      regionPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          leagueState.region = pill.getAttribute("data-region");
+          regionPills.forEach(function (p) {
+            p.classList.toggle("is-active", p === pill);
+          });
+          renderLeagueTable();
+        });
+      });
+
+      leagueSearchInput.addEventListener("input", function () {
+        leagueState.query = leagueSearchInput.value || "";
+        renderLeagueTable();
+      });
+
+      sortButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-sort");
+          if (leagueState.sortKey === key) {
+            leagueState.sortDir = leagueState.sortDir === "asc" ? "desc" : "asc";
+          } else {
+            leagueState.sortKey = key;
+            leagueState.sortDir = key === "playersCount" ? "desc" : "asc";
+          }
+          renderLeagueTable();
+        });
+      });
+
+      squadSimForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pubInput = document.getElementById("simPubName");
+        var t1 = parseTimeInput(document.getElementById("simTime1").value);
+        var t2 = parseTimeInput(document.getElementById("simTime2").value);
+        var t3 = parseTimeInput(document.getElementById("simTime3").value);
+        var pubName = (pubInput.value || "").trim();
+
+        if (!pubName || isNaN(t1) || isNaN(t2) || isNaN(t3)) {
+          simFeedback.hidden = false;
+          simFeedback.style.color = "#f87171";
+          simFeedback.textContent = "Enter your pub name and three valid circuit times (e.g. 2:34 or 154).";
+          return;
+        }
+
+        var times = [t1, t2, t3].sort(function (a, b) {
+          return a - b;
+        });
+        // Estimate plausible dart count from time (~2.65s per dart) for the preview
+        leagueState.simulatedPub = {
+          id: "sim-user-pub",
+          pub: pubName,
+          town: "Your Local",
+          region: "All UK",
+          playersCount: 3,
+          verified: false,
+          simulated: true,
+          trend: "up",
+          trendLabel: "NEW",
+          trio: [
+            { name: "Player #1", sec: times[0], darts: Math.max(30, Math.round(times[0] / 2.65)) },
+            { name: "Player #2", sec: times[1], darts: Math.max(30, Math.round(times[1] / 2.65)) },
+            { name: "Player #3", sec: times[2], darts: Math.max(30, Math.round(times[2] / 2.65)) }
+          ]
+        };
+
+        leagueState.sortKey = "avgSec";
+        leagueState.sortDir = "asc";
+        leagueState.expandedId = "sim-user-pub";
+        clearSimBtn.hidden = false;
+        renderLeagueTable();
+      });
+
+      clearSimBtn.addEventListener("click", function () {
+        leagueState.simulatedPub = null;
+        leagueState.expandedId = LEAGUE_DATA[leagueState.mode][0].id;
+        clearSimBtn.hidden = true;
+        simFeedback.hidden = true;
+        squadSimForm.reset();
+        renderLeagueTable();
+      });
+
+      renderLeagueTable();
+
+      // Broadcast Thrower Portraits & 12 Custom Player Profile Avatar Icons (mirrors PlayerAvatarIcon.kt)
+      var THROWER_ASSETS = {
+        "Maya": { displayName: 'Maya "Ace"', img: "assets/players/maya.jpg" },
+        "Arthur": { displayName: 'Arthur "The Baron"', img: "assets/players/arthur.jpg" },
+        "Devon": { displayName: 'Devon "Viper"', img: "assets/players/devon.jpg" },
+        "Chrome-9": { displayName: "Chrome-9", img: "assets/players/chrome9.jpg" }
+      };
+
+      var AVATAR_ICONS = [
+        { id: "CHARACTER", label: "Thrower", top: "#28313B", bottom: "#14191F", tint: "#F5D07B", rim: "#E5B24C" },
+        { id: "BULLSEYE", label: "Bullseye", top: "#8B1E1E", bottom: "#340B0B", tint: "#FFE4A3", rim: "#EF4444" },
+        { id: "CROWN", label: "Oche Crown", top: "#8A5D12", bottom: "#2B1C06", tint: "#FFF3C4", rim: "#F5C451" },
+        { id: "LIGHTNING", label: "9-Darter", top: "#9A5B06", bottom: "#1F160A", tint: "#FDE047", rim: "#FACC15" },
+        { id: "FLAME", label: "Hot Streak", top: "#9A2D0F", bottom: "#2A0C06", tint: "#FFB26B", rim: "#F97316" },
+        { id: "TROPHY", label: "Champion", top: "#6E531A", bottom: "#1F1707", tint: "#FFE79E", rim: "#EAB308" },
+        { id: "SHIELD", label: "Pub Captain", top: "#14532D", bottom: "#072312", tint: "#86EFAC", rim: "#22C55E" },
+        { id: "STAR", label: "All-Star", top: "#1D4ED8", bottom: "#0B1C4E", tint: "#BFDBFE", rim: "#60A5FA" },
+        { id: "DIAMOND", label: "Double Top", top: "#0E7490", bottom: "#082732", tint: "#CFFAFE", rim: "#38BDF8" },
+        { id: "PUB_MUG", label: "Pub Regular", top: "#6B3618", bottom: "#261207", tint: "#FDE68A", rim: "#D97706" },
+        { id: "PRECISION", label: "Sniper", top: "#065F46", bottom: "#04221B", tint: "#6EE7B7", rim: "#10B981" },
+        { id: "ROCKET", label: "Speed Run", top: "#6D28D9", bottom: "#210B47", tint: "#E9D5FF", rim: "#A855F7" }
+      ];
+
+      function findAvatarSpec(avatarId) {
+        for (var i = 0; i < AVATAR_ICONS.length; i++) {
+          if (AVATAR_ICONS[i].id === avatarId) return AVATAR_ICONS[i];
+        }
+        return AVATAR_ICONS[0];
+      }
+
+      function createAvatarGlyphSvg(avatarId, tintColor) {
+        var iconSvg = el("svg", {
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: tintColor,
+          "stroke-width": "2.1",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          "aria-hidden": "true"
+        });
+        if (avatarId === "BULLSEYE") {
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "12", r: "8" }));
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "12", r: "4" }));
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "12", r: "1.4", fill: tintColor }));
+        } else if (avatarId === "CROWN") {
+          iconSvg.appendChild(el("path", { d: "M3 17l2-9 4.5 4L12 6l2.5 6L19 8l2 9H3z", fill: tintColor, "fill-opacity": "0.22" }));
+          iconSvg.appendChild(el("line", { x1: "4", y1: "20", x2: "20", y2: "20" }));
+        } else if (avatarId === "LIGHTNING") {
+          iconSvg.appendChild(el("polygon", { points: "13 2 4 14 11 14 10 22 20 10 13 10 13 2", fill: tintColor, "fill-opacity": "0.25" }));
+        } else if (avatarId === "FLAME") {
+          iconSvg.appendChild(el("path", { d: "M12 2.8c2.6 3.1 6.2 5.9 6.2 10.2a6.2 6.2 0 1 1-12.4 0c0-2.2 1-4.3 2.5-5.9 0 1.9 1.2 3 2.4 3.2-.6-2.4-.2-5.1 1.3-7.5z", fill: tintColor, "fill-opacity": "0.24" }));
+        } else if (avatarId === "TROPHY") {
+          iconSvg.appendChild(el("path", { d: "M7 4h10v5a5 5 0 0 1-10 0V4z", fill: tintColor, "fill-opacity": "0.22" }));
+          iconSvg.appendChild(el("path", { d: "M7 6H4a2 2 0 0 0 2 4h1" }));
+          iconSvg.appendChild(el("path", { d: "M17 6h3a2 2 0 0 1-2 4h-1" }));
+          iconSvg.appendChild(el("line", { x1: "12", y1: "14", x2: "12", y2: "19" }));
+          iconSvg.appendChild(el("line", { x1: "8", y1: "19", x2: "16", y2: "19" }));
+        } else if (avatarId === "SHIELD") {
+          iconSvg.appendChild(el("path", { d: "M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6l7-3z", fill: tintColor, "fill-opacity": "0.22" }));
+          iconSvg.appendChild(el("path", { d: "M9.5 12.2l1.8 1.8 3.6-3.8" }));
+        } else if (avatarId === "STAR") {
+          iconSvg.appendChild(el("polygon", { points: "12 3 14.9 8.8 21.2 9.7 16.6 14.1 17.7 20.4 12 17.4 6.3 20.4 7.4 14.1 2.8 9.7 9.1 8.8 12 3", fill: tintColor, "fill-opacity": "0.25" }));
+        } else if (avatarId === "DIAMOND") {
+          iconSvg.appendChild(el("polygon", { points: "6 4 18 4 21 9.5 12 20.5 3 9.5 6 4", fill: tintColor, "fill-opacity": "0.22" }));
+          iconSvg.appendChild(el("line", { x1: "3", y1: "9.5", x2: "21", y2: "9.5" }));
+        } else if (avatarId === "PUB_MUG") {
+          iconSvg.appendChild(el("rect", { x: "5", y: "7", width: "10", height: "12", rx: "2", fill: tintColor, "fill-opacity": "0.22" }));
+          iconSvg.appendChild(el("path", { d: "M15 9h2.5a2.5 2.5 0 0 1 0 5H15" }));
+          iconSvg.appendChild(el("path", { d: "M6.5 7a2.5 2.5 0 0 1 4.2-1.8A2.6 2.6 0 0 1 14 7" }));
+        } else if (avatarId === "PRECISION") {
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "12", r: "6.5" }));
+          iconSvg.appendChild(el("line", { x1: "12", y1: "2.5", x2: "12", y2: "6.5" }));
+          iconSvg.appendChild(el("line", { x1: "12", y1: "17.5", x2: "12", y2: "21.5" }));
+          iconSvg.appendChild(el("line", { x1: "2.5", y1: "12", x2: "6.5", y2: "12" }));
+          iconSvg.appendChild(el("line", { x1: "17.5", y1: "12", x2: "21.5", y2: "12" }));
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "12", r: "1.6", fill: tintColor }));
+        } else if (avatarId === "ROCKET") {
+          iconSvg.appendChild(el("path", { d: "M14.5 4.5c2.6-.4 4.8 0 5 .2.2.2.6 2.4.2 5-1 2.7-3.4 5.2-6.2 6.8l-5.9-5.9c1.6-2.8 4.1-5.2 6.9-6.1z", fill: tintColor, "fill-opacity": "0.24" }));
+          iconSvg.appendChild(el("path", { d: "M8.2 11.4L4.5 12.2l3.1 3.1" }));
+          iconSvg.appendChild(el("path", { d: "M12.6 15.8l-.8 3.7-3.1-3.1" }));
+          iconSvg.appendChild(el("circle", { cx: "14.2", cy: "9.8", r: "1.3", fill: tintColor }));
+        } else {
+          iconSvg.appendChild(el("circle", { cx: "12", cy: "8.5", r: "3.5" }));
+          iconSvg.appendChild(el("path", { d: "M5.5 19.5a6.5 6.5 0 0 1 13 0" }));
+        }
+        return iconSvg;
+      }
+
+      function buildAvatarMedallion(avatarId, characterKey, sizeClass) {
+        var spec = findAvatarSpec(avatarId);
+        var wrap = htmlEl("span", "avatar-medallion " + (sizeClass || ""));
+        wrap.style.borderColor = spec.rim;
+        wrap.style.background = "linear-gradient(180deg, " + spec.top + " 0%, " + spec.bottom + " 100%)";
+        wrap.title = spec.id === "CHARACTER" ? (characterKey || "Thrower") + " Portrait" : spec.label + " Badge";
+
+        if (spec.id === "CHARACTER") {
+          var thrower = THROWER_ASSETS[characterKey] || THROWER_ASSETS["Maya"];
+          var img = document.createElement("img");
+          img.src = thrower.img;
+          img.alt = thrower.displayName + " portrait";
+          img.loading = "lazy";
+          wrap.appendChild(img);
+        } else {
+          wrap.appendChild(createAvatarGlyphSvg(spec.id, spec.tint));
+        }
+        return wrap;
+      }
+
+      // Interactive Broadcast Throwers & Custom Avatar Badge Studio
+      var studioState = {
+        thrower: "Maya",
+        avatarId: "CROWN"
+      };
+      var throwerCards = document.querySelectorAll(".thrower-card");
+      var studioAvatarMount = document.getElementById("studioAvatarMount");
+      var studioBadgeLabel = document.getElementById("studioBadgeLabel");
+      var studioThrowerLabel = document.getElementById("studioThrowerLabel");
+      var studioNameInput = document.getElementById("studioNameInput");
+      var studioPubInput = document.getElementById("studioPubInput");
+      var studioNamePreview = document.getElementById("studioNamePreview");
+      var studioPubPreview = document.getElementById("studioPubPreview");
+      var avatarStudioGrid = document.getElementById("avatarStudioGrid");
+
+      function renderAvatarStudio() {
+        if (!studioAvatarMount || !avatarStudioGrid) return;
+        var spec = findAvatarSpec(studioState.avatarId);
+        var thrower = THROWER_ASSETS[studioState.thrower] || THROWER_ASSETS["Maya"];
+
+        while (studioAvatarMount.firstChild) studioAvatarMount.removeChild(studioAvatarMount.firstChild);
+        studioAvatarMount.appendChild(buildAvatarMedallion(studioState.avatarId, studioState.thrower, "is-lg"));
+
+        if (studioBadgeLabel) {
+          studioBadgeLabel.textContent = spec.id === "CHARACTER" ? "Thrower Portrait" : spec.label;
+          studioBadgeLabel.style.borderColor = spec.rim;
+        }
+        if (studioThrowerLabel) {
+          studioThrowerLabel.textContent = thrower.displayName;
+        }
+
+        while (avatarStudioGrid.firstChild) avatarStudioGrid.removeChild(avatarStudioGrid.firstChild);
+        AVATAR_ICONS.forEach(function (item) {
+          var isSelected = item.id === studioState.avatarId;
+          var btn = htmlEl("button", "avatar-tile" + (isSelected ? " is-selected" : ""));
+          btn.type = "button";
+          btn.setAttribute("role", "radio");
+          btn.setAttribute("aria-checked", String(isSelected));
+          btn.appendChild(buildAvatarMedallion(item.id, studioState.thrower, "is-md"));
+          btn.appendChild(htmlEl("span", "avatar-tile-label", item.label));
+          btn.addEventListener("click", function () {
+            studioState.avatarId = item.id;
+            renderAvatarStudio();
+          });
+          avatarStudioGrid.appendChild(btn);
+        });
+      }
+
+      throwerCards.forEach(function (card) {
+        card.addEventListener("click", function () {
+          var nextThrower = card.getAttribute("data-thrower");
+          if (!nextThrower) return;
+          studioState.thrower = nextThrower;
+          throwerCards.forEach(function (c) {
+            var active = c === card;
+            c.classList.toggle("is-selected", active);
+            c.setAttribute("aria-pressed", String(active));
+          });
+          renderAvatarStudio();
+        });
+      });
+
+      if (studioNameInput && studioNamePreview) {
+        studioNameInput.addEventListener("input", function () {
+          var val = studioNameInput.value.trim();
+          studioNamePreview.textContent = val || "Oche Challenger";
+        });
+      }
+      if (studioPubInput && studioPubPreview) {
+        studioPubInput.addEventListener("input", function () {
+          var val = studioPubInput.value.trim();
+          studioPubPreview.textContent = val || "Home Oche";
+        });
+      }
+
+      renderAvatarStudio();
+
+      // Global Circuit Hall of Fame (All-Time, Monthly, Weekly across Doubles & Trebles)
+      var HOF_RECORDS = {
+        doubles: {
+          allTime: [
+            { id: "d-at-1", name: "Callum W.", character: "Devon", avatar: "CROWN", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 124.2, darts: 43, streak: 22, cleanLines: 7, accuracy: 70, completed: 148, verified: true, setLabel: "Nov 2026", crownTag: "World Record" },
+            { id: "d-at-2", name: "Maya Brooks", character: "Maya", avatar: "CHARACTER", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 129.6, darts: 41, streak: 25, cleanLines: 8, accuracy: 73, completed: 192, verified: true, setLabel: "Oct 2026", crownTag: "Precision Queen" },
+            { id: "d-at-3", name: "Liam Thornton", character: "Arthur", avatar: "PUB_MUG", pub: "The Railway Arms", town: "Leeds", venue: "In a Pub", sec: 133.4, darts: 45, streak: 19, cleanLines: 6, accuracy: 67, completed: 116, verified: true, setLabel: "Dec 2026", crownTag: "Northern Pace" },
+            { id: "d-at-4", name: "Devon Harper", character: "Devon", avatar: "CHARACTER", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 136.8, darts: 46, streak: 21, cleanLines: 6, accuracy: 65, completed: 134, verified: true, setLabel: "Sep 2026", crownTag: "Midlands King" },
+            { id: "d-at-5", name: "Fraser Reid", character: "Chrome-9", avatar: "PRECISION", pub: "The Golden Thistle", town: "Glasgow", venue: "In a Pub", sec: 141.5, darts: 48, streak: 17, cleanLines: 5, accuracy: 63, completed: 97, verified: true, setLabel: "Nov 2026", crownTag: "Scottish #1" },
+            { id: "d-at-6", name: "Rhys Evans", character: "Arthur", avatar: "SHIELD", pub: "The Red Dragon Inn", town: "Cardiff", venue: "Home Oche", sec: 146.9, darts: 50, streak: 16, cleanLines: 5, accuracy: 60, completed: 84, verified: false, setLabel: "Dec 2026", crownTag: "Welsh Record" }
+          ],
+          monthly: [
+            { id: "d-mo-1", name: "Liam Thornton", character: "Arthur", avatar: "PUB_MUG", pub: "The Railway Arms", town: "Leeds", venue: "In a Pub", sec: 133.4, darts: 45, streak: 19, cleanLines: 6, accuracy: 67, completed: 29, verified: true, setLabel: "Dec 12, 2026", crownTag: "Dec Leader" },
+            { id: "d-mo-2", name: "Callum W.", character: "Devon", avatar: "CROWN", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 135.8, darts: 44, streak: 21, cleanLines: 7, accuracy: 68, completed: 34, verified: true, setLabel: "Dec 10, 2026", crownTag: "Top 8 Seed" },
+            { id: "d-mo-3", name: "Daz Bennett", character: "Devon", avatar: "FLAME", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 139.2, darts: 47, streak: 17, cleanLines: 5, accuracy: 64, completed: 24, verified: true, setLabel: "Dec 14, 2026", crownTag: "Rising Form" },
+            { id: "d-mo-4", name: "Maya Brooks", character: "Maya", avatar: "CHARACTER", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 142.0, darts: 46, streak: 20, cleanLines: 6, accuracy: 65, completed: 31, verified: true, setLabel: "Dec 08, 2026", crownTag: "Top 8 Seed" },
+            { id: "d-mo-5", name: "Shane O'Neill", character: "Chrome-9", avatar: "ROCKET", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 146.5, darts: 49, streak: 15, cleanLines: 5, accuracy: 61, completed: 19, verified: false, setLabel: "Dec 11, 2026", crownTag: "Pub Contender" },
+            { id: "d-mo-6", name: "Owen Davies", character: "Arthur", avatar: "BULLSEYE", pub: "The Harbour Tap", town: "Bristol", venue: "Home Oche", sec: 151.3, darts: 52, streak: 14, cleanLines: 4, accuracy: 58, completed: 17, verified: true, setLabel: "Dec 09, 2026", crownTag: "South West #1" }
+          ],
+          weekly: [
+            { id: "d-wk-1", name: "Daz Bennett", character: "Devon", avatar: "FLAME", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 139.2, darts: 47, streak: 17, cleanLines: 5, accuracy: 64, completed: 9, verified: true, setLabel: "Wk 50 • Sun", crownTag: "Weekly Crown" },
+            { id: "d-wk-2", name: "Kieran Shaw", character: "Maya", avatar: "BULLSEYE", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 143.6, darts: 46, streak: 18, cleanLines: 6, accuracy: 65, completed: 8, verified: true, setLabel: "Wk 50 • Sat", crownTag: "Best Darts" },
+            { id: "d-wk-3", name: "Ewan McLeod", character: "Arthur", avatar: "CHARACTER", pub: "The Golden Thistle", town: "Glasgow", venue: "In a Pub", sec: 147.8, darts: 49, streak: 16, cleanLines: 5, accuracy: 61, completed: 7, verified: true, setLabel: "Wk 50 • Fri", crownTag: "Hot Oche" },
+            { id: "d-wk-4", name: "Jamie Ward", character: "Chrome-9", avatar: "DIAMOND", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 150.4, darts: 51, streak: 14, cleanLines: 4, accuracy: 59, completed: 6, verified: false, setLabel: "Wk 50 • Thu", crownTag: "Chasing Pack" },
+            { id: "d-wk-5", name: "Arthur Bell", character: "Arthur", avatar: "STAR", pub: "The White Swan", town: "Nottingham", venue: "Home Oche", sec: 154.9, darts: 53, streak: 13, cleanLines: 4, accuracy: 57, completed: 5, verified: true, setLabel: "Wk 50 • Sat", crownTag: "Verified Run" }
+          ]
+        },
+        trebles: {
+          allTime: [
+            { id: "t-at-1", name: "Devon Harper", character: "Devon", avatar: "LIGHTNING", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 108.6, darts: 37, streak: 28, cleanLines: 9, accuracy: 81, completed: 164, verified: true, setLabel: "Nov 2026", crownTag: "World Record" },
+            { id: "t-at-2", name: "Callum W.", character: "Chrome-9", avatar: "CHARACTER", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 112.4, darts: 39, streak: 24, cleanLines: 8, accuracy: 77, completed: 139, verified: true, setLabel: "Dec 2026", crownTag: "2× Monthly Champ" },
+            { id: "t-at-3", name: "Maya Brooks", character: "Maya", avatar: "TROPHY", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 116.8, darts: 38, streak: 26, cleanLines: 8, accuracy: 79, completed: 152, verified: true, setLabel: "Oct 2026", crownTag: "Trebles Sniper" },
+            { id: "t-at-4", name: "Liam Thornton", character: "Arthur", avatar: "CHARACTER", pub: "The Railway Arms", town: "Leeds", venue: "In a Pub", sec: 121.2, darts: 41, streak: 21, cleanLines: 7, accuracy: 73, completed: 108, verified: true, setLabel: "Sep 2026", crownTag: "Yorkshire #1" },
+            { id: "t-at-5", name: "Fraser Reid", character: "Chrome-9", avatar: "PRECISION", pub: "The Golden Thistle", town: "Glasgow", venue: "In a Pub", sec: 125.9, darts: 43, streak: 19, cleanLines: 6, accuracy: 70, completed: 92, verified: true, setLabel: "Nov 2026", crownTag: "Scottish #1" },
+            { id: "t-at-6", name: "Rhys Evans", character: "Devon", avatar: "SHIELD", pub: "The Red Dragon Inn", town: "Cardiff", venue: "Home Oche", sec: 130.5, darts: 45, streak: 18, cleanLines: 6, accuracy: 67, completed: 79, verified: false, setLabel: "Dec 2026", crownTag: "Welsh Record" }
+          ],
+          monthly: [
+            { id: "t-mo-1", name: "Callum W.", character: "Chrome-9", avatar: "CHARACTER", pub: "The Crown & Anchor", town: "Manchester", venue: "In a Pub", sec: 112.4, darts: 39, streak: 24, cleanLines: 8, accuracy: 77, completed: 27, verified: true, setLabel: "Dec 13, 2026", crownTag: "Dec Leader" },
+            { id: "t-mo-2", name: "Devon Harper", character: "Devon", avatar: "LIGHTNING", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 114.9, darts: 40, streak: 22, cleanLines: 7, accuracy: 75, completed: 30, verified: true, setLabel: "Dec 11, 2026", crownTag: "Defending Champ" },
+            { id: "t-mo-3", name: "Maya Brooks", character: "Maya", avatar: "TROPHY", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 119.5, darts: 40, streak: 25, cleanLines: 8, accuracy: 75, completed: 22, verified: true, setLabel: "Dec 09, 2026", crownTag: "Streak Leader" },
+            { id: "t-mo-4", name: "Shane O'Neill", character: "Devon", avatar: "ROCKET", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 124.2, darts: 43, streak: 19, cleanLines: 6, accuracy: 70, completed: 18, verified: true, setLabel: "Dec 14, 2026", crownTag: "Top 8 Seed" },
+            { id: "t-mo-5", name: "Gareth P.", character: "Arthur", avatar: "DIAMOND", pub: "The Railway Arms", town: "Leeds", venue: "Home Oche", sec: 128.8, darts: 45, streak: 17, cleanLines: 5, accuracy: 67, completed: 15, verified: false, setLabel: "Dec 12, 2026", crownTag: "Qualifying" }
+          ],
+          weekly: [
+            { id: "t-wk-1", name: "Shane O'Neill", character: "Devon", avatar: "ROCKET", pub: "The Black Bull", town: "Birmingham", venue: "In a Pub", sec: 124.2, darts: 43, streak: 19, cleanLines: 6, accuracy: 70, completed: 8, verified: true, setLabel: "Wk 50 • Sun", crownTag: "Weekly Crown" },
+            { id: "t-wk-2", name: "Maya Brooks", character: "Maya", avatar: "CHARACTER", pub: "The Coach & Horses", town: "Croydon", venue: "In a Pub", sec: 125.6, darts: 42, streak: 21, cleanLines: 7, accuracy: 71, completed: 7, verified: true, setLabel: "Wk 50 • Sat", crownTag: "Cleanest Run" },
+            { id: "t-wk-3", name: "Tom Ellis", character: "Arthur", avatar: "PUB_MUG", pub: "The Railway Arms", town: "Leeds", venue: "In a Pub", sec: 129.4, darts: 45, streak: 16, cleanLines: 5, accuracy: 67, completed: 6, verified: true, setLabel: "Wk 50 • Fri", crownTag: "Podium Pace" },
+            { id: "t-wk-4", name: "Craig Miller", character: "Chrome-9", avatar: "PRECISION", pub: "The Golden Thistle", town: "Glasgow", venue: "In a Pub", sec: 133.1, darts: 46, streak: 15, cleanLines: 5, accuracy: 65, completed: 5, verified: true, setLabel: "Wk 50 • Thu", crownTag: "Verified Run" },
+            { id: "t-wk-5", name: "Reece Patel", character: "Devon", avatar: "STAR", pub: "The Black Bull", town: "Birmingham", venue: "Home Oche", sec: 136.7, darts: 48, streak: 14, cleanLines: 4, accuracy: 63, completed: 5, verified: false, setLabel: "Wk 50 • Wed", crownTag: "Top 5" }
+          ]
+        }
+      };
+
+      var HOF_HISTORY = {
+        doubles: {
+          monthly: [
+            { period: "Dec 2026 (Live)", winner: "Liam Thornton", pub: "The Railway Arms • Leeds", sec: 133.4, darts: 45, current: true },
+            { period: "Nov 2026", winner: "Callum W.", pub: "The Crown & Anchor • Manchester", sec: 124.2, darts: 43, current: false },
+            { period: "Oct 2026", winner: "Maya Brooks", pub: "The Coach & Horses • Croydon", sec: 129.6, darts: 41, current: false }
+          ],
+          weekly: [
+            { period: "Week 50 (Current)", winner: "Daz Bennett", pub: "The Crown & Anchor • Manchester", sec: 139.2, darts: 47, current: true },
+            { period: "Week 49", winner: "Liam Thornton", pub: "The Railway Arms • Leeds", sec: 133.4, darts: 45, current: false },
+            { period: "Week 48", winner: "Fraser Reid", pub: "The Golden Thistle • Glasgow", sec: 141.5, darts: 48, current: false }
+          ]
+        },
+        trebles: {
+          monthly: [
+            { period: "Dec 2026 (Live)", winner: "Callum W.", pub: "The Crown & Anchor • Manchester", sec: 112.4, darts: 39, current: true },
+            { period: "Nov 2026", winner: "Devon Harper", pub: "The Black Bull • Birmingham", sec: 108.6, darts: 37, current: false },
+            { period: "Oct 2026", winner: "Maya Brooks", pub: "The Coach & Horses • Croydon", sec: 116.8, darts: 38, current: false }
+          ],
+          weekly: [
+            { period: "Week 50 (Current)", winner: "Shane O'Neill", pub: "The Black Bull • Birmingham", sec: 124.2, darts: 43, current: true },
+            { period: "Week 49", winner: "Callum W.", pub: "The Crown & Anchor • Manchester", sec: 112.4, darts: 39, current: false },
+            { period: "Week 48", winner: "Devon Harper", pub: "The Black Bull • Birmingham", sec: 115.8, darts: 40, current: false }
+          ]
+        }
+      };
+
+      var hofState = {
+        period: "allTime",
+        mode: "doubles",
+        sortBy: "time",
+        verifiedOnly: false,
+        query: "",
+        expandedId: "d-at-1"
+      };
+
+      var hofPeriodTabs = document.querySelectorAll(".hof-period-tab");
+      var hofModeBtns = document.querySelectorAll(".hof-mode-btn");
+      var hofVerifiedToggle = document.getElementById("hofVerifiedToggle");
+      var hofBannerHeadline = document.getElementById("hofBannerHeadline");
+      var hofBannerMeta = document.getElementById("hofBannerMeta");
+      var hofCrownGrid = document.getElementById("hofCrownGrid");
+      var hofCatPills = document.querySelectorAll(".hof-cat-pill");
+      var hofSearchInput = document.getElementById("hofSearchInput");
+      var hofTableBody = document.getElementById("hofTableBody");
+      var hofHistoryHeading = document.getElementById("hofHistoryHeading");
+      var hofMonthlyHistoryList = document.getElementById("hofMonthlyHistoryList");
+      var hofWeeklyHistoryList = document.getElementById("hofWeeklyHistoryList");
+
+      function formatHofClock(sec) {
+        return formatClock(sec);
+      }
+
+      function hofPeriodMeta(period) {
+        if (period === "monthly") {
+          return {
+            title: "December 2026 Monthly Leaders",
+            sub: "Top 8 Video-Verified times qualify for Monthly Finals • Resets 1st of month"
+          };
+        }
+        if (period === "weekly") {
+          return {
+            title: "Week 50 Global Sprint Crown",
+            sub: "7-day rolling global leaderboard • New Weekly Crown awarded Sunday midnight"
+          };
+        }
+        return {
+          title: "All-Time Global World Records",
+          sub: "Immortal 10-line Crossline benchmarks • Click any plaque or player row for splits"
+        };
+      }
+
+      function renderHofHistory() {
+        var modeName = hofState.mode === "doubles" ? "Doubles Circuit" : "Trebles Pro";
+        if (hofHistoryHeading) {
+          hofHistoryHeading.textContent = "Recent Monthly Champions & Weekly Crown Holders — " + modeName;
+        }
+        var data = HOF_HISTORY[hofState.mode];
+
+        function populateList(ul, items) {
+          if (!ul) return;
+          while (ul.firstChild) ul.removeChild(ul.firstChild);
+          items.forEach(function (item) {
+            var li = htmlEl("li", "hof-history-item" + (item.current ? " is-current" : ""));
+            var left = htmlEl("div", "hof-history-left");
+            left.appendChild(htmlEl("span", "hof-history-period", item.period));
+            left.appendChild(htmlEl("span", "hof-history-winner", item.winner));
+            left.appendChild(htmlEl("span", "hof-history-pub", item.pub));
+            var right = htmlEl("div", "hof-history-right");
+            right.appendChild(htmlEl("span", "hof-history-time", formatHofClock(item.sec)));
+            right.appendChild(htmlEl("span", "hof-history-darts", item.darts + " darts"));
+            li.appendChild(left);
+            li.appendChild(right);
+            ul.appendChild(li);
+          });
+        }
+
+        populateList(hofMonthlyHistoryList, data.monthly);
+        populateList(hofWeeklyHistoryList, data.weekly);
+      }
+
+      function renderHallOfFame() {
+        var baseList = HOF_RECORDS[hofState.mode][hofState.period].slice();
+        if (hofState.verifiedOnly) {
+          baseList = baseList.filter(function (r) { return r.verified; });
+        }
+
+        var modeName = hofState.mode === "doubles" ? "Doubles Circuit" : "Trebles Pro";
+        var pMeta = hofPeriodMeta(hofState.period);
+
+        if (hofBannerHeadline) {
+          while (hofBannerHeadline.firstChild) hofBannerHeadline.removeChild(hofBannerHeadline.firstChild);
+          hofBannerHeadline.appendChild(document.createTextNode("Showing "));
+          hofBannerHeadline.appendChild(htmlEl("strong", "", pMeta.title));
+          hofBannerHeadline.appendChild(document.createTextNode(" — " + modeName));
+        }
+        if (hofBannerMeta) {
+          hofBannerMeta.textContent = pMeta.sub;
+        }
+
+        // Compute the 4 spotlight crown record holders for the active period + mode
+        if (hofCrownGrid) {
+          while (hofCrownGrid.firstChild) hofCrownGrid.removeChild(hofCrownGrid.firstChild);
+
+          if (baseList.length > 0) {
+            var fastest = baseList.slice().sort(function (a, b) { return a.sec - b.sec; })[0];
+            var fewestDarts = baseList.slice().sort(function (a, b) { return a.darts - b.darts || a.sec - b.sec; })[0];
+            var topStreak = baseList.slice().sort(function (a, b) { return b.streak - a.streak || a.sec - b.sec; })[0];
+            var topClean = baseList.slice().sort(function (a, b) { return b.cleanLines - a.cleanLines || b.accuracy - a.accuracy; })[0];
+
+            var plaques = [
+              {
+                sortKey: "time",
+                hero: true,
+                kicker: "Fastest Clock",
+                icon: "⏱",
+                value: formatHofClock(fastest.sec),
+                holder: fastest.name,
+                sub: fastest.pub + " • " + fastest.darts + " darts (" + fastest.accuracy + "%)",
+                entry: fastest
+              },
+              {
+                sortKey: "darts",
+                hero: false,
+                kicker: "Fewest Darts",
+                icon: "🎯",
+                value: fewestDarts.darts + " darts",
+                holder: fewestDarts.name,
+                sub: (fewestDarts.darts / 10).toFixed(1) + " darts/line • " + formatHofClock(fewestDarts.sec),
+                entry: fewestDarts
+              },
+              {
+                sortKey: "streak",
+                hero: false,
+                kicker: "Longest Hit Streak",
+                icon: "🔥",
+                value: topStreak.streak + " hits",
+                holder: topStreak.name,
+                sub: topStreak.pub + " • " + topStreak.cleanLines + " clean lines",
+                entry: topStreak
+              },
+              {
+                sortKey: "clean",
+                hero: false,
+                kicker: "Clean-Line Sniper",
+                icon: "⚡",
+                value: topClean.cleanLines + " / 10",
+                holder: topClean.name,
+                sub: topClean.accuracy + "% accuracy • " + topClean.town,
+                entry: topClean
+              }
+            ];
+
+            plaques.forEach(function (plaque) {
+              var cardClass = "hof-crown-card" +
+                (plaque.hero ? " is-hero-record" : "") +
+                (hofState.sortBy === plaque.sortKey ? " is-selected" : "");
+              var btn = htmlEl("button", cardClass);
+              btn.type = "button";
+
+              var top = htmlEl("div", "hof-crown-top");
+              top.appendChild(htmlEl("span", "hof-crown-kicker", plaque.kicker));
+              top.appendChild(htmlEl("span", "hof-crown-icon", plaque.icon));
+              btn.appendChild(top);
+
+              btn.appendChild(htmlEl("div", "hof-crown-value", plaque.value));
+              var holderRow = htmlEl("div", "hof-crown-holder-row");
+              holderRow.appendChild(buildAvatarMedallion(plaque.entry.avatar || "CHARACTER", plaque.entry.character, "is-xs"));
+              holderRow.appendChild(htmlEl("span", "hof-crown-holder", plaque.holder));
+              btn.appendChild(holderRow);
+              btn.appendChild(htmlEl("div", "hof-crown-sub", plaque.sub));
+
+              var foot = htmlEl("div", "hof-crown-foot");
+              foot.appendChild(htmlEl("span", "hof-char-tag", plaque.entry.character));
+              foot.appendChild(htmlEl("span", "", (plaque.entry.verified ? "✓ Verified • " : "") + plaque.entry.setLabel));
+              btn.appendChild(foot);
+
+              btn.addEventListener("click", function () {
+                hofState.sortBy = plaque.sortKey;
+                hofState.expandedId = plaque.entry.id;
+                hofCatPills.forEach(function (pill) {
+                  pill.classList.toggle("is-active", pill.getAttribute("data-hof-sort") === hofState.sortBy);
+                });
+                renderHallOfFame();
+              });
+
+              hofCrownGrid.appendChild(btn);
+            });
+          }
+        }
+
+        // Filter & sort table rows
+        var q = hofState.query.trim().toLowerCase();
+        var filtered = baseList.filter(function (entry) {
+          if (!q) return true;
+          return (
+            entry.name.toLowerCase().indexOf(q) !== -1 ||
+            entry.pub.toLowerCase().indexOf(q) !== -1 ||
+            entry.town.toLowerCase().indexOf(q) !== -1 ||
+            entry.character.toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        filtered.sort(function (a, b) {
+          if (hofState.sortBy === "darts") return a.darts - b.darts || a.sec - b.sec;
+          if (hofState.sortBy === "streak") return b.streak - a.streak || a.sec - b.sec;
+          if (hofState.sortBy === "clean") return b.cleanLines - a.cleanLines || b.accuracy - a.accuracy;
+          return a.sec - b.sec || a.darts - b.darts;
+        });
+
+        while (hofTableBody.firstChild) hofTableBody.removeChild(hofTableBody.firstChild);
+
+        if (filtered.length === 0) {
+          var emptyRow = document.createElement("tr");
+          var emptyTd = htmlEl("td", "league-empty", "No record holders match that filter — clear search or toggle Video-Verified Only.");
+          emptyTd.colSpan = 7;
+          emptyRow.appendChild(emptyTd);
+          hofTableBody.appendChild(emptyRow);
+          renderHofHistory();
+          return;
+        }
+
+        var fastestSec = filtered.reduce(function (minVal, item) {
+          return item.sec < minVal ? item.sec : minVal;
+        }, filtered[0].sec);
+
+        filtered.forEach(function (entry, idx) {
+          var rank = idx + 1;
+          var isExpanded = hofState.expandedId === entry.id;
+          var rowClasses = ["league-row"];
+          if (rank === 1) rowClasses.push("is-podium-1");
+          if (isExpanded) rowClasses.push("is-expanded");
+
+          var tr = htmlEl("tr", rowClasses.join(" "));
+
+          // Rank medal
+          var tdRank = document.createElement("td");
+          var medalClass = "rank-medal" + (rank <= 3 ? " rank-" + rank : "");
+          tdRank.appendChild(htmlEl("span", medalClass, "#" + rank));
+          tr.appendChild(tdRank);
+
+          // Record holder & home pub
+          var tdPlayer = document.createElement("td");
+          var playerFlex = htmlEl("div", "hof-player-cell");
+          playerFlex.appendChild(buildAvatarMedallion(entry.avatar || "CHARACTER", entry.character, "is-sm"));
+          var idWrap = htmlEl("div", "pub-identity");
+          var nameLine = htmlEl("div", "pub-name-line");
+          nameLine.appendChild(htmlEl("span", "pub-name", entry.name));
+          nameLine.appendChild(htmlEl("span", "hof-char-tag", entry.character));
+          if (entry.verified) {
+            nameLine.appendChild(htmlEl("span", "badge-verified", "✓ Video Verified"));
+          }
+          idWrap.appendChild(nameLine);
+          idWrap.appendChild(htmlEl("span", "pub-meta", entry.pub + " • " + entry.town + " • " + entry.crownTag));
+          playerFlex.appendChild(idWrap);
+          tdPlayer.appendChild(playerFlex);
+          tr.appendChild(tdPlayer);
+
+          // Best clock + gap to fastest clock
+          var tdClock = document.createElement("td");
+          tdClock.appendChild(htmlEl("span", "mono-stat", formatHofClock(entry.sec)));
+          var diffSec = entry.sec - fastestSec;
+          var gapLabel = diffSec <= 0.05 ? "FASTEST CLOCK" : "+" + diffSec.toFixed(1) + "s off pace";
+          tdClock.appendChild(htmlEl("span", "mono-sub", gapLabel));
+          tr.appendChild(tdClock);
+
+          // Fewest darts
+          var tdDarts = document.createElement("td");
+          tdDarts.appendChild(htmlEl("span", "mono-stat", entry.darts + " darts"));
+          tdDarts.appendChild(htmlEl("span", "mono-sub", (entry.darts / 10).toFixed(1) + " / line"));
+          tr.appendChild(tdDarts);
+
+          // Streak & Clean lines
+          var tdStreak = document.createElement("td");
+          tdStreak.appendChild(htmlEl("strong", "", entry.streak + " hit streak"));
+          tdStreak.appendChild(htmlEl("span", "mono-sub", entry.cleanLines + " clean 3-dart lines"));
+          tr.appendChild(tdStreak);
+
+          // Accuracy & Date set
+          var tdAcc = document.createElement("td");
+          tdAcc.appendChild(htmlEl("strong", "", entry.accuracy + "% hit rate"));
+          tdAcc.appendChild(htmlEl("span", "mono-sub", entry.setLabel));
+          tr.appendChild(tdAcc);
+
+          // Dossier toggle
+          var tdBtn = document.createElement("td");
+          tdBtn.style.textAlign = "right";
+          var expandBtn = htmlEl("button", "expand-btn", isExpanded ? "Close ▴" : "Inspect ▾");
+          expandBtn.type = "button";
+          expandBtn.setAttribute("aria-expanded", String(isExpanded));
+          tdBtn.appendChild(expandBtn);
+          tr.appendChild(tdBtn);
+
+          tr.addEventListener("click", function () {
+            hofState.expandedId = hofState.expandedId === entry.id ? null : entry.id;
+            renderHallOfFame();
+          });
+
+          hofTableBody.appendChild(tr);
+
+          if (isExpanded) {
+            var detailTr = htmlEl("tr", "squad-detail-row");
+            var detailTd = document.createElement("td");
+            detailTd.colSpan = 7;
+
+            var dossier = htmlEl("div", "hof-dossier");
+            var metrics = htmlEl("div", "hof-dossier-metrics");
+
+            var statsSpec = [
+              { label: "Avg Sec / Line", val: (entry.sec / 10).toFixed(2) + "s" },
+              { label: "Avg Darts / Line", val: (entry.darts / 10).toFixed(1) },
+              { label: "Oche Venue", val: entry.venue },
+              { label: "Circuits Logged", val: String(entry.completed) + " runs" }
+            ];
+
+            statsSpec.forEach(function (st) {
+              var box = htmlEl("div", "hof-metric-box");
+              box.appendChild(htmlEl("span", "hof-metric-label", st.label));
+              box.appendChild(htmlEl("span", "hof-metric-val", st.val));
+              metrics.appendChild(box);
+            });
+
+            var actions = htmlEl("div", "hof-dossier-actions");
+            actions.appendChild(htmlEl("div", "squad-drawer-title", "Challenge This Hall of Fame Mark"));
+            actions.appendChild(
+              htmlEl(
+                "p",
+                "hof-dossier-note",
+                entry.name + " cleared all 10 " + modeName + " crosslines in " + formatHofClock(entry.sec) + " (" + entry.darts + " darts) at " + entry.pub + "."
+              )
+            );
+
+            var shareMsg =
+              "🏆 Crossline Darts Hall of Fame (" +
+              modeName +
+              "): " +
+              entry.name +
+              " (" +
+              entry.pub +
+              ") holds " +
+              formatHofClock(entry.sec) +
+              " in " +
+              entry.darts +
+              " darts! Reckon you can top it? https://crosslinedarts.co.uk/#hall-of-fame";
+
+            var shareRow = htmlEl("div", "hof-share-row");
+            var waLink = htmlEl("a", "hof-mini-btn wa", "Share on WhatsApp");
+            waLink.href = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
+            waLink.target = "_blank";
+            waLink.rel = "noopener noreferrer";
+
+            var xLink = htmlEl("a", "hof-mini-btn x", "Post on X");
+            xLink.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareMsg) + "&hashtags=CrosslineDarts,Darts";
+            xLink.target = "_blank";
+            xLink.rel = "noopener noreferrer";
+
+            shareRow.appendChild(waLink);
+            shareRow.appendChild(xLink);
+            actions.appendChild(shareRow);
+
+            dossier.appendChild(metrics);
+            dossier.appendChild(actions);
+            detailTd.appendChild(dossier);
+            detailTr.appendChild(detailTd);
+            hofTableBody.appendChild(detailTr);
+          }
+        });
+
+        renderHofHistory();
+      }
+
+      hofPeriodTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var nextPeriod = tab.getAttribute("data-period");
+          if (nextPeriod === hofState.period) return;
+          hofState.period = nextPeriod;
+          hofState.expandedId = HOF_RECORDS[hofState.mode][nextPeriod][0].id;
+          hofPeriodTabs.forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", String(active));
+          });
+          renderHallOfFame();
+        });
+      });
+
+      hofModeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var nextMode = btn.getAttribute("data-hof-mode");
+          if (nextMode === hofState.mode) return;
+          hofState.mode = nextMode;
+          hofState.expandedId = HOF_RECORDS[nextMode][hofState.period][0].id;
+          hofModeBtns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          renderHallOfFame();
+        });
+      });
+
+      if (hofVerifiedToggle) {
+        hofVerifiedToggle.addEventListener("click", function () {
+          hofState.verifiedOnly = !hofState.verifiedOnly;
+          hofVerifiedToggle.classList.toggle("is-active", hofState.verifiedOnly);
+          hofVerifiedToggle.setAttribute("aria-pressed", String(hofState.verifiedOnly));
+          renderHallOfFame();
+        });
+      }
+
+      hofCatPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          hofState.sortBy = pill.getAttribute("data-hof-sort");
+          hofCatPills.forEach(function (p) {
+            p.classList.toggle("is-active", p === pill);
+          });
+          renderHallOfFame();
+        });
+      });
+
+      if (hofSearchInput) {
+        hofSearchInput.addEventListener("input", function () {
+          hofState.query = hofSearchInput.value || "";
+          renderHallOfFame();
+        });
+      }
+
+      renderHallOfFame();
     })();
   </script>
 </body>

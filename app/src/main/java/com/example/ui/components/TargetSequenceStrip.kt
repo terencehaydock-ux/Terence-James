@@ -141,14 +141,23 @@ private fun TargetSequenceChip(
             .clickable(onClick = onClick)
             .testTag("sequence_chip_$stageNumber"),
         shape = RoundedCornerShape(if (compact) 9.dp else 12.dp),
-        color = containerColor,
+        color = androidx.compose.ui.graphics.Color.Transparent,
         border = BorderStroke(if (isActive) 1.5.dp else 1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = if (compact) 8.dp else 12.dp,
-                vertical = if (compact) 4.dp else 7.dp
-            ),
+            modifier = Modifier
+                .background(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            containerColor,
+                            palette.bgBottom.copy(alpha = if (isActive) 0.84f else 0.90f)
+                        )
+                    )
+                )
+                .padding(
+                    horizontal = if (compact) 8.dp else 12.dp,
+                    vertical = if (compact) 4.dp else 7.dp
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)
         ) {

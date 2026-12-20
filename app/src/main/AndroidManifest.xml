@@ -23,7 +23,6 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication">
             <intent-filter>
@@ -37,14 +36,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data
-                    android:host="crosslinedarts.co.uk"
-                    android:pathPrefix="/pub-team"
-                    android:scheme="https" />
-                <data
-                    android:host="www.crosslinedarts.co.uk"
-                    android:pathPrefix="/pub-team"
-                    android:scheme="https" />
+                <data android:scheme="https" />
+                <data android:host="crosslinedarts.co.uk" />
+                <data android:host="www.crosslinedarts.co.uk" />
+                <data android:pathPrefix="/pub-team" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -1323,6 +1323,213 @@ class ExampleUnitTest {
         assertTrue(phoneConsole in 236f..296f)
         assertTrue(remainingBoardWidthPhone >= 370f)
     }
+
+    @Test
+    fun pubLeagueRealTimeMergingRegionFilteringAndDurationParsing() {
+        // 1. Canonical slugification matches firestore.rules ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        val slugRegex = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+        val crownSlug = com.example.competition.PubLeagueRanker.slugifyPubKey("The Crown & Anchor!!!")
+        assertEquals("the-crown-and-anchor", crownSlug)
+        assertTrue(slugRegex.matches(crownSlug))
+        assertEquals("", com.example.competition.PubLeagueRanker.slugifyPubKey("   ---   "))
+        val longSlug = com.example.competition.PubLeagueRanker.slugifyPubKey("The " + "SuperLongPubName ".repeat(6))
+        assertTrue(longSlug.length <= com.example.competition.PubLeagueSubmission.MAX_PUB_KEY_LENGTH)
+        assertTrue(slugRegex.matches(longSlug))
+
+        // 2. UK Region inference from UK towns/cities
+        assertEquals(
+            com.example.competition.PubLeagueRegion.NORTH,
+            com.example.competition.PubLeagueRegion.inferFromLocation("Manchester, UK")
+        )
+        assertEquals(
+            com.example.competition.PubLeagueRegion.MIDLANDS,
+            com.example.competition.PubLeagueRegion.inferFromLocation("Birmingham")
+        )
+        assertEquals(
+            com.example.competition.PubLeagueRegion.LONDON_SOUTH,
+            com.example.competition.PubLeagueRegion.inferFromLocation("Brighton")
+        )
+        assertEquals(
+            com.example.competition.PubLeagueRegion.SCOTLAND_WALES,
+            com.example.competition.PubLeagueRegion.inferFromLocation("Cardiff")
+        )
+        assertEquals(
+            com.example.competition.PubLeagueRegion.OTHER,
+            com.example.competition.PubLeagueRegion.inferFromLocation("")
+        )
+
+        // 3. Merging live /pub_league_submissions with legacy IN_A_PUB global entries
+        // User u1 appears in BOTH live (faster 90s) and legacy (slower 120s) -> live wins!
+        val liveSubmissions = listOf(
+            com.example.competition.PubLeagueSubmission(
+                id = "u1_DOUBLES",
+                userId = "u1",
+                displayName = "Alice",
+                pubKey = "the-red-lion",
+                pubName = "The Red Lion",
+                town = "Leeds",
+                region = com.example.competition.PubLeagueRegion.NORTH.name,
+                bestTimeSeconds = 90L,
+                bestDarts = 36L
+            ),
+            com.example.competition.PubLeagueSubmission(
+                id = "u2_DOUBLES",
+                userId = "u2",
+                displayName = "Ben",
+                pubKey = "the-red-lion",
+                pubName = "The Red Lion",
+                town = "Leeds",
+                region = com.example.competition.PubLeagueRegion.NORTH.name,
+                bestTimeSeconds = 102L,
+                bestDarts = 40L
+            ),
+            com.example.competition.PubLeagueSubmission(
+                id = "u4_DOUBLES",
+                userId = "u4",
+                displayName = "Dan",
+                pubKey = "the-crown-and-anchor",
+                pubName = "The Crown & Anchor",
+                town = "Bristol",
+                region = com.example.competition.PubLeagueRegion.LONDON_SOUTH.name,
+                bestTimeSeconds = 110L,
+                bestDarts = 42L
+            ),
+            com.example.competition.PubLeagueSubmission(
+                id = "u5_DOUBLES",
+                userId = "u5",
+                displayName = "Eve",
+                pubKey = "the-crown-and-anchor",
+                pubName = "The Crown & Anchor",
+                town = "Bristol",
+                region = com.example.competition.PubLeagueRegion.LONDON_SOUTH.name,
+                bestTimeSeconds = 120L,
+                bestDarts = 44L
+            ),
+            com.example.competition.PubLeagueSubmission(
+                id = "u6_DOUBLES",
+                userId = "u6",
+                displayName = "Fay",
+                pubKey = "the-crown-and-anchor",
+                pubName = "The Crown & Anchor",
+                town = "Bristol",
+                region = com.example.competition.PubLeagueRegion.LONDON_SOUTH.name,
+                bestTimeSeconds = 130L,
+                bestDarts = 46L
+            )
+        )
+        val legacyEntries = listOf(
+            // Duplicate u1 with stale slower time (should be ignored in favor of live 90s)
+            com.example.competition.GlobalLeaderboardEntry(
+                id = "u1_DOUBLES",
+                userId = "u1",
+                displayName = "Alice Old",
+                bestTimeSeconds = 120L,
+                bestDarts = 50L,
+                gamesCompleted = 1L,
+                venueType = com.example.competition.ChallengeVenueType.IN_A_PUB.name,
+                venueName = "The Red Lion"
+            ),
+            // 3rd teammate for The Red Lion coming from legacy IN_A_PUB entry -> completes 3-player squad!
+            com.example.competition.GlobalLeaderboardEntry(
+                id = "u3_DOUBLES",
+                userId = "u3",
+                displayName = "Cara",
+                bestTimeSeconds = 108L,
+                bestDarts = 41L,
+                gamesCompleted = 2L,
+                venueType = com.example.competition.ChallengeVenueType.IN_A_PUB.name,
+                venueName = "The Red Lion"
+            )
+        )
+
+        val allStandings = com.example.competition.PubLeagueRanker.buildPubStandingsFromSources(
+            liveSubmissions = liveSubmissions,
+            legacyGlobalEntries = legacyEntries,
+            currentUserId = "u2"
+        )
+        assertEquals(2, allStandings.size)
+        // The Red Lion avg: (90 + 102 + 108) / 3 = 100s -> Rank #1
+        assertEquals("the-red-lion", allStandings[0].pubKey)
+        assertEquals(1, allStandings[0].rank)
+        assertEquals(100L, allStandings[0].avgTimeSeconds)
+        assertEquals(3, allStandings[0].playerCount)
+        assertTrue(allStandings[0].isFullSquad)
+        assertEquals("Leeds", allStandings[0].town)
+        assertEquals(com.example.competition.PubLeagueRegion.NORTH, allStandings[0].region)
+        assertEquals(2, allStandings[0].liveSubmissionCount)
+
+        // The Crown & Anchor avg: (110 + 120 + 130) / 3 = 120s -> Rank #2
+        assertEquals("the-crown-and-anchor", allStandings[1].pubKey)
+        assertEquals(2, allStandings[1].rank)
+        assertEquals(120L, allStandings[1].avgTimeSeconds)
+
+        // Filtering by LONDON_SOUTH preserves true National Rank (#2) for The Crown & Anchor
+        val southOnly = com.example.competition.PubLeagueRanker.buildPubStandingsFromSources(
+            liveSubmissions = liveSubmissions,
+            legacyGlobalEntries = legacyEntries,
+            currentUserId = "u2",
+            regionFilter = com.example.competition.PubLeagueRegion.LONDON_SOUTH
+        )
+        assertEquals(1, southOnly.size)
+        assertEquals("the-crown-and-anchor", southOnly[0].pubKey)
+        assertEquals(2, southOnly[0].rank)
+
+        // Search by town ("leeds") matches The Red Lion
+        val searchLeeds = com.example.competition.PubLeagueRanker.buildPubStandingsFromSources(
+            liveSubmissions = liveSubmissions,
+            legacyGlobalEntries = legacyEntries,
+            currentUserId = "u2",
+            searchQuery = "leeds"
+        )
+        assertEquals(1, searchLeeds.size)
+        assertEquals("the-red-lion", searchLeeds[0].pubKey)
+
+        // 4. Editable duration helper parsing & formatting
+        assertEquals("1:42", com.example.ui.components.formatEditableDuration(102L))
+        assertEquals("58", com.example.ui.components.formatEditableDuration(58L))
+        assertEquals(102L, com.example.ui.components.parseDurationSecondsInput("1:42"))
+        assertEquals(95L, com.example.ui.components.parseDurationSecondsInput("95"))
+        assertEquals(null, com.example.ui.components.parseDurationSecondsInput("1:75"))
+        assertEquals(null, com.example.ui.components.parseDurationSecondsInput(""))
+    }
+
+    @Test
+    fun stageShareFormatterBuildsWhatsAppAndTwitterPayloadsForActiveAndCompletedRuns() {
+        val midRunState = GameUiState(
+            currentStageIndex = 3,
+            elapsedSeconds = 85L,
+            totalDartsThrown = 14,
+            settings = GameSettings(targetRing = TargetRing.DOUBLES)
+        )
+        val midPayload = com.example.ui.components.StageShareFormatter.buildPayload(
+            state = midRunState,
+            homePubName = "The Red Lion"
+        )
+        assertEquals("Line 4/10 (Doubles)", midPayload.stageHeadline)
+        assertEquals("01:25", midPayload.formattedTime)
+        assertTrue(midPayload.messageBody.contains("The Red Lion"))
+        assertTrue(midPayload.messageBody.contains("Line 4/10"))
+        assertTrue(midPayload.messageBody.contains("01:25"))
+        assertTrue(midPayload.messageBody.contains("14 darts"))
+        assertTrue(midPayload.whatsAppUrl.startsWith("https://wa.me/?text="))
+        assertTrue(midPayload.twitterUrl.startsWith("https://twitter.com/intent/tweet?text="))
+        assertTrue(midPayload.twitterUrl.contains("hashtags=CrosslineDarts,Darts"))
+
+        val finishedState = GameUiState(
+            currentStageIndex = 9,
+            elapsedSeconds = 112L,
+            totalDartsThrown = 38,
+            isGameComplete = true,
+            isTimeExpired = false,
+            settings = GameSettings(targetRing = TargetRing.TREBLES)
+        )
+        val finishedPayload = com.example.ui.components.StageShareFormatter.buildPayload(
+            state = finishedState
+        )
+        assertEquals("Cleared 10/10 (Trebles)", finishedPayload.stageHeadline)
+        assertTrue(finishedPayload.messageBody.contains("Cleared all 10/10 Trebles lines in 01:52"))
+        assertTrue(finishedPayload.fullShareText.contains("https://crosslinedarts.co.uk"))
+    }
 }
 
 

@@ -87,22 +87,59 @@ fun TargetControlDeck(
         stringResource(R.string.target_bull_label)
     }
 
-    // Unified, framed Lower Oche Control Console matching the top action dock
+    // Unified, framed Lower Oche Control Console with brushed-metal glass depth & top catch-light
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
-        color = palette.surface.copy(alpha = 0.94f),
-        border = BorderStroke(1.1.dp, palette.border.copy(alpha = 0.9f))
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.15.dp,
+            Brush.verticalGradient(
+                colors = listOf(
+                    palette.primaryBright.copy(alpha = 0.45f),
+                    palette.border.copy(alpha = 0.9f),
+                    palette.bgBottom.copy(alpha = 0.95f)
+                )
+            )
+        )
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = if (compact) 8.dp else 10.dp,
-                    vertical = if (compact) 6.dp else 9.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            palette.surfaceElevated.copy(alpha = 0.94f),
+                            palette.surface.copy(alpha = 0.94f),
+                            palette.bgBottom.copy(alpha = 0.96f)
+                        )
+                    )
+                )
         ) {
+            // Subtle brass/specular catch-light rim across top console lip
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                palette.primaryBright.copy(alpha = 0.6f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (compact) 8.dp else 10.dp,
+                        vertical = if (compact) 6.dp else 9.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+            ) {
             // 1. Clean 3-Dart Visit Tracker & Momentum Pill
             VisitStripRow(
                 visitNumber = state.visitNumber,
@@ -481,6 +518,7 @@ fun TargetControlDeck(
                 }
             }
         }
+        }
     }
 }
 
@@ -532,10 +570,18 @@ private fun TargetTile(
 
     val canTap = interactive && !isCleared
 
+    val tileShape = RoundedCornerShape(if (compact) 10.dp else 12.dp)
+    val topHighlightColor = when {
+        isCleared -> palette.hitColor.copy(alpha = 0.34f)
+        isRequiredNow -> palette.primaryBright.copy(alpha = 0.42f)
+        isWaitingTurn -> Color.Transparent
+        else -> palette.primaryAccent.copy(alpha = 0.24f)
+    }
+
     Surface(
         modifier = modifier
             .heightIn(min = if (compact) 48.dp else 54.dp)
-            .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
+            .clip(tileShape)
             .then(
                 if (canTap) {
                     Modifier.clickable(onClick = onClick)
@@ -544,28 +590,62 @@ private fun TargetTile(
                 }
             )
             .testTag(testTag),
-        shape = RoundedCornerShape(if (compact) 10.dp else 12.dp),
-        color = containerColor,
+        shape = tileShape,
+        color = Color.Transparent,
         border = BorderStroke(
             width = when {
                 isRequiredNow -> 1.8.dp
                 isCleared -> 1.35.dp
                 else -> 1.dp
             },
-            color = borderColor
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    borderColor,
+                    borderColor.copy(alpha = 0.55f)
+                )
+            )
         ),
         tonalElevation = if (isCleared || isWaitingTurn) 0.dp else 2.dp
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = if (compact) 4.dp else 6.dp,
-                    vertical = if (compact) 4.dp else 6.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            containerColor,
+                            containerColor.copy(alpha = 0.86f),
+                            palette.bgBottom.copy(alpha = if (isCleared) 0.82f else 0.90f)
+                        )
+                    )
+                )
         ) {
+            if (topHighlightColor != Color.Transparent) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    topHighlightColor,
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (compact) 4.dp else 6.dp,
+                        vertical = if (compact) 4.dp else 6.dp
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+            ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = if (compact) 15.sp else 16.sp),
@@ -613,6 +693,7 @@ private fun TargetTile(
                     maxLines = 1
                 )
             }
+        }
         }
     }
 }

@@ -325,6 +325,24 @@
           "enum": ["MAYA", "ARTHUR", "DEVON", "CHROME_9"],
           "description": "Equipped throwing character avatar."
         },
+        "avatarIconId": {
+          "type": "string",
+          "enum": [
+            "CHARACTER",
+            "BULLSEYE",
+            "CROWN",
+            "LIGHTNING",
+            "FLAME",
+            "TROPHY",
+            "SHIELD",
+            "STAR",
+            "DIAMOND",
+            "PUB_MUG",
+            "PRECISION",
+            "ROCKET"
+          ],
+          "description": "Optional custom profile avatar icon medallion ID ('CHARACTER' uses the equipped thrower portrait)."
+        },
         "homePub": {
           "type": "string",
           "description": "Player's home pub, darts club, or home oche name (0-60 characters)."
@@ -400,6 +418,101 @@
         "friendCharacterId",
         "addedAt"
       ]
+    },
+    "PubLeagueSubmission": {
+      "title": "PubLeagueSubmission",
+      "description": "A player's real-time National Pub vs. Pub League submission keyed by {userId}_{targetRing}. Powers dynamic pub squad averages (top 3 throwers per pub) and regional/national pub rankings with zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public darts nickname shown in the pub squad roster (1-40 characters)."
+        },
+        "characterId": {
+          "type": "string",
+          "enum": ["MAYA", "ARTHUR", "DEVON", "CHROME_9"],
+          "description": "Equipped throwing character avatar."
+        },
+        "targetRing": {
+          "type": "string",
+          "enum": ["DOUBLES", "TREBLES"],
+          "description": "Circuit mode ring for this national pub league table."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["NATIONAL"],
+          "description": "Explicit visibility marker for national pub league list queries."
+        },
+        "pubKey": {
+          "type": "string",
+          "description": "Normalized lowercase hyphenated pub identifier used to group teammates accurately (1-64 chars)."
+        },
+        "pubName": {
+          "type": "string",
+          "description": "Display name of the pub or darts club (1-60 characters)."
+        },
+        "town": {
+          "type": "string",
+          "description": "Optional town or city where the pub is located (0-50 characters)."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["NORTH", "MIDLANDS", "LONDON_SOUTH", "SCOTLAND_WALES", "OTHER"],
+          "description": "UK or international league region for regional filtering."
+        },
+        "bestTimeSeconds": {
+          "type": "integer",
+          "description": "Player's fastest submitted 10-line circuit completion time in seconds (1-86400)."
+        },
+        "bestDarts": {
+          "type": "integer",
+          "description": "Player's fewest submitted darts for a full 10-line circuit (30-5000)."
+        },
+        "accuracyPercent": {
+          "type": "integer",
+          "description": "Hit accuracy percentage for the submitted circuit (0-100)."
+        },
+        "runsSubmitted": {
+          "type": "integer",
+          "description": "Total completed pub league runs logged by this player in this circuit mode (1-100000)."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Optional HTTPS YouTube video or Shorts proof URL (0-200 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when first submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "characterId",
+        "targetRing",
+        "visibility",
+        "pubKey",
+        "pubName",
+        "town",
+        "region",
+        "bestTimeSeconds",
+        "bestDarts",
+        "accuracyPercent",
+        "runsSubmitted",
+        "youtubeUrl",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -408,6 +521,12 @@
         "$ref": "#/entities/LeaderboardEntry"
       },
       "description": "Global competition entries for Doubles and Trebles modes, keyed by {userId}_{targetRing}."
+    },
+    "/pub_league_submissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/PubLeagueSubmission"
+      },
+      "description": "Real-time National Pub vs. Pub League squad submissions keyed by {userId}_{targetRing}."
     },
     "/match_rooms/{roomId}": {
       "schema": {

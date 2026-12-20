@@ -114,6 +114,7 @@ class PlayerProfileRepository(
     suspend fun saveMyProfile(
         displayName: String,
         character: ThrowCharacter,
+        avatarIcon: PlayerAvatarIcon = PlayerAvatarIcon.CHARACTER,
         homePub: String,
         location: String,
         dartSetup: String,
@@ -122,6 +123,7 @@ class PlayerProfileRepository(
         val draftResult = PlayerProfileValidator.sanitize(
             displayName = displayName,
             character = character,
+            avatarIcon = avatarIcon,
             homePub = homePub,
             location = location,
             dartSetup = dartSetup,
@@ -140,6 +142,7 @@ class PlayerProfileRepository(
                 val updatePayload = mapOf(
                     "displayName" to draft.displayName,
                     "characterId" to draft.character.name,
+                    "avatarIconId" to draft.avatarIcon.id,
                     "homePub" to draft.homePub,
                     "location" to draft.location,
                     "dartSetup" to draft.dartSetup,
@@ -152,6 +155,7 @@ class PlayerProfileRepository(
                     "userId" to uid,
                     "displayName" to draft.displayName,
                     "characterId" to draft.character.name,
+                    "avatarIconId" to draft.avatarIcon.id,
                     "homePub" to draft.homePub,
                     "location" to draft.location,
                     "dartSetup" to draft.dartSetup,
@@ -163,6 +167,58 @@ class PlayerProfileRepository(
                 docRef.set(createPayload).await()
             }
             Result.success(draft)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Immediately syncs the player's chosen custom avatar icon to `/player_profiles/{uid}`
+     * (creates a baseline profile document if none exists yet, or partial-updates `avatarIconId`).
+     */
+    suspend fun updateMyAvatarIcon(
+        avatarIcon: PlayerAvatarIcon,
+        fallbackDisplayName: String,
+        character: ThrowCharacter,
+        fallbackHomePub: String = ""
+    ): Result<Unit> {
+        var docPath = COLLECTION_PLAYER_PROFILES
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection(COLLECTION_PLAYER_PROFILES).document(uid)
+            docPath = docRef.path
+
+            val existingSnap = docRef.get().await()
+            if (existingSnap.exists()) {
+                docRef.update(
+                    mapOf(
+                        "avatarIconId" to avatarIcon.id,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                val cleanName = fallbackDisplayName.trim()
+                    .take(PlayerProfile.MAX_DISPLAY_NAME_LENGTH)
+                    .ifEmpty { "Darts Player" }
+                val createPayload = mapOf(
+                    "userId" to uid,
+                    "displayName" to cleanName,
+                    "characterId" to character.name,
+                    "avatarIconId" to avatarIcon.id,
+                    "homePub" to fallbackHomePub.trim().take(PlayerProfile.MAX_HOME_PUB_LENGTH),
+                    "location" to "",
+                    "dartSetup" to "",
+                    "bio" to "",
+                    "visibility" to PlayerProfile.VISIBILITY_PUBLIC,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(createPayload).await()
+            }
+            Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

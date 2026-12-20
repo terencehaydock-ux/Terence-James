@@ -212,11 +212,13 @@ fun SettingsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Person,
-                        contentDescription = stringResource(R.string.cd_open_profile),
-                        tint = activePalette.primaryBright,
-                        modifier = Modifier.size(22.dp)
+                    PlayerAvatarBadge(
+                        avatarIcon = settings.selectedAvatarIcon,
+                        character = settings.selectedCharacter,
+                        size = 36.dp,
+                        borderColor = activePalette.primaryBright,
+                        borderWidth = 1.5.dp,
+                        contentDescription = stringResource(R.string.cd_open_profile)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

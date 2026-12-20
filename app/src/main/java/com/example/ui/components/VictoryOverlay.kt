@@ -1,6 +1,13 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,9 +40,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +61,8 @@ import com.example.R
 import com.example.game.GameUiState
 import com.example.game.HighScoreRepository
 import com.example.ui.theme.AppPalette
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
 fun VictoryOverlay(
@@ -65,20 +82,49 @@ fun VictoryOverlay(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val accentEdge = if (state.isTimeExpired) palette.missColor else palette.primaryBright
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .testTag("victory_dialog"),
             shape = MaterialTheme.shapes.extraLarge,
-            color = palette.bgTop,
-            border = BorderStroke(1.5.dp, if (state.isTimeExpired) palette.missColor else palette.primaryAccent)
+            color = Color.Transparent,
+            border = BorderStroke(
+                1.6.dp,
+                Brush.verticalGradient(
+                    colors = listOf(
+                        accentEdge,
+                        if (state.isTimeExpired) palette.missColor.copy(alpha = 0.45f) else palette.primaryAccent.copy(alpha = 0.6f),
+                        palette.border
+                    )
+                )
+            )
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .fillMaxWidth()
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                palette.surfaceElevated.copy(alpha = 0.98f),
+                                palette.bgTop.copy(alpha = 0.98f),
+                                palette.bgBottom
+                            )
+                        )
+                    )
             ) {
+                if (!state.isTimeExpired) {
+                    VictoryCelebrationBackdrop(
+                        palette = palette,
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = if (state.isTimeExpired) palette.missDeep else palette.primaryDim,
@@ -443,7 +489,15 @@ fun VictoryOverlay(
                                         .fillMaxWidth(ratio)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isThreeDartClear) palette.hitColor else palette.primaryAccent)
+                                        .background(
+                                            brush = Brush.horizontalGradient(
+                                                colors = if (isThreeDartClear) {
+                                                    listOf(palette.hitColor.copy(alpha = 0.72f), palette.hitColor)
+                                                } else {
+                                                    listOf(palette.primaryAccent.copy(alpha = 0.72f), palette.primaryBright)
+                                                }
+                                            )
+                                        )
                                 )
                             }
                             Text(
@@ -544,6 +598,116 @@ fun VictoryOverlay(
                     }
                 }
             }
+            }
+        }
+    }
+}
+
+private data class VictoryConfettiSpec(
+    val xFrac: Float,
+    val yOffset: Float,
+    val speed: Float,
+    val swayAmp: Float,
+    val phase: Float,
+    val widthDp: Float,
+    val heightDp: Float,
+    val colorSlot: Int
+)
+
+@Composable
+private fun VictoryCelebrationBackdrop(
+    palette: AppPalette,
+    modifier: Modifier = Modifier
+) {
+    val confetti = remember {
+        val rng = java.util.Random(9180L)
+        List(28) { idx ->
+            VictoryConfettiSpec(
+                xFrac = 0.04f + rng.nextFloat() * 0.92f,
+                yOffset = rng.nextFloat(),
+                speed = 0.45f + rng.nextFloat() * 0.75f,
+                swayAmp = 0.02f + rng.nextFloat() * 0.04f,
+                phase = rng.nextFloat() * (2f * PI.toFloat()),
+                widthDp = 4f + rng.nextFloat() * 5f,
+                heightDp = 7f + rng.nextFloat() * 7f,
+                colorSlot = idx % 3
+            )
+        }
+    }
+
+    val transition = rememberInfiniteTransition(label = "victory_celebration")
+    val animPhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7_500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "confetti_fall"
+    )
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+
+        // Soft championship trophy spotlight bloom at top of victory card
+        val burstCenter = Offset(w * 0.5f, h * 0.12f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    palette.primaryBright.copy(alpha = 0.24f),
+                    palette.primaryAccent.copy(alpha = 0.08f),
+                    Color.Transparent
+                ),
+                center = burstCenter,
+                radius = w * 0.68f
+            ),
+            radius = w * 0.68f,
+            center = burstCenter
+        )
+
+        // Subtle slowly rotating championship sunburst rays behind the trophy header
+        val rayCount = 12
+        val baseAngle = animPhase * 360f * 0.25f
+        for (i in 0 until rayCount) {
+            rotate(degrees = baseAngle + i * (360f / rayCount), pivot = burstCenter) {
+                drawLine(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            palette.primaryBright.copy(alpha = 0.14f),
+                            Color.Transparent
+                        ),
+                        startY = burstCenter.y,
+                        endY = burstCenter.y + w * 0.55f
+                    ),
+                    start = burstCenter,
+                    end = Offset(burstCenter.x, burstCenter.y + w * 0.55f),
+                    strokeWidth = w * 0.045f
+                )
+            }
+        }
+
+        // Gently drifting metallic gold, emerald, and ivory confetti ribbons
+        confetti.forEach { piece ->
+            val yFrac = (piece.yOffset + animPhase * piece.speed) % 1f
+            val xFrac = piece.xFrac + sin(animPhase * 4f * PI.toFloat() + piece.phase) * piece.swayAmp
+            val alpha = ((1f - yFrac) * 0.65f).coerceIn(0f, 0.55f)
+            val color = when (piece.colorSlot) {
+                0 -> palette.primaryBright
+                1 -> palette.hitColor
+                else -> palette.textPrimary
+            }.copy(alpha = alpha)
+            val px = xFrac * w
+            val py = yFrac * h * 0.65f
+            val rot = animPhase * 360f * (if (piece.colorSlot % 2 == 0) 1f else -1f) + piece.phase * 57f
+            rotate(degrees = rot, pivot = Offset(px, py)) {
+                drawRect(
+                    color = color,
+                    topLeft = Offset(px - piece.widthDp / 2f, py - piece.heightDp / 2f),
+                    size = Size(piece.widthDp, piece.heightDp)
+                )
+            }
         }
     }
 }
@@ -552,7 +716,7 @@ fun VictoryOverlay(
 private fun VictoryStatTile(
     label: String,
     value: String,
-    accentColor: androidx.compose.ui.graphics.Color,
+    accentColor: Color,
     palette: AppPalette,
     badgeText: String? = null,
     modifier: Modifier = Modifier
@@ -560,30 +724,53 @@ private fun VictoryStatTile(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border)
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineLarge,
-                color = accentColor
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMuted
-            )
-            if (badgeText != null) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = badgeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.primaryBright
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = 0.45f),
+                    palette.border
                 )
+            )
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            palette.surfaceElevated.copy(alpha = 0.90f),
+                            palette.surface.copy(alpha = 0.92f)
+                        )
+                    )
+                )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = accentColor
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted
+                )
+                if (badgeText != null) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.primaryBright
+                    )
+                }
             }
         }
     }

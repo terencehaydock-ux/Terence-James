@@ -81,6 +81,7 @@ import com.example.game.HighScoreRepository
 import com.example.game.ModeHighScores
 import com.example.game.ThrowCharacter
 import com.example.profile.InspectedPlayerShowcase
+import com.example.profile.PlayerAvatarIcon
 import com.example.profile.PlayerProfile
 import com.example.profile.PlayerProfileUiState
 import com.example.profile.PlayerProfileViewModel
@@ -98,11 +99,13 @@ private val VideoAccentRed = Color(0xFFEF4444)
 fun MyPlayerProfileSheet(
     profileViewModel: PlayerProfileViewModel?,
     selectedCharacter: ThrowCharacter,
+    selectedAvatarIcon: PlayerAvatarIcon,
     localRecords: HighScoreRecords,
     doublesCloudEntry: GlobalLeaderboardEntry?,
     treblesCloudEntry: GlobalLeaderboardEntry?,
     savedPubName: String,
     palette: AppPalette,
+    onSelectAvatarIcon: (PlayerAvatarIcon) -> Unit,
     onProfileSaved: (displayName: String, homePub: String) -> Unit,
     onOpenCompetitionVideos: () -> Unit,
     onOpenLiveCamera: () -> Unit = {},
@@ -178,6 +181,52 @@ fun MyPlayerProfileSheet(
             }
 
             if (profileViewModel == null) {
+                // Guest Preview Card + Custom Avatar Icon Picker available even before sign-in
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("player_profile_guest_hero_card"),
+                    shape = MaterialTheme.shapes.large,
+                    color = palette.surface,
+                    border = BorderStroke(1.25.dp, palette.primaryAccent.copy(alpha = 0.7f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PlayerAvatarBadge(
+                            avatarIcon = selectedAvatarIcon,
+                            character = selectedCharacter,
+                            size = 58.dp,
+                            borderColor = palette.primaryBright,
+                            borderWidth = 2.dp
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.profile_guest_avatar_label),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${selectedCharacter.displayName} • ${selectedAvatarIcon.label}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.primaryBright
+                            )
+                        }
+                    }
+                }
+                PlayerAvatarIconPickerSection(
+                    selectedAvatarIcon = selectedAvatarIcon,
+                    selectedCharacter = selectedCharacter,
+                    palette = palette,
+                    onSelectAvatarIcon = onSelectAvatarIcon
+                )
                 GlobalCompetitionSignInCard()
             } else {
                 val profileState by profileViewModel.myProfileState.collectAsStateWithLifecycle()
@@ -234,14 +283,12 @@ fun MyPlayerProfileSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = selectedCharacter.avatarRes),
-                                contentDescription = selectedCharacter.displayName,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(CircleShape)
-                                    .border(2.dp, palette.primaryBright, CircleShape)
+                            PlayerAvatarBadge(
+                                avatarIcon = selectedAvatarIcon,
+                                character = selectedCharacter,
+                                size = 58.dp,
+                                borderColor = palette.primaryBright,
+                                borderWidth = 2.dp
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -343,6 +390,21 @@ fun MyPlayerProfileSheet(
                     }
                 }
 
+                // Custom Player Avatar Icon Picker (instant local save + live Firestore sync)
+                PlayerAvatarIconPickerSection(
+                    selectedAvatarIcon = selectedAvatarIcon,
+                    selectedCharacter = selectedCharacter,
+                    palette = palette,
+                    onSelectAvatarIcon = { chosenIcon ->
+                        onSelectAvatarIcon(chosenIcon)
+                        profileViewModel.updateAvatarIcon(
+                            avatarIcon = chosenIcon,
+                            character = selectedCharacter,
+                            fallbackHomePub = effectiveHomePub
+                        )
+                    }
+                )
+
                 // Inline Profile Editor
                 AnimatedVisibility(visible = isEditing) {
                     Surface(
@@ -418,6 +480,7 @@ fun MyPlayerProfileSheet(
                                     profileViewModel.saveMyProfile(
                                         displayName = nicknameInput,
                                         character = selectedCharacter,
+                                        avatarIcon = selectedAvatarIcon,
                                         homePub = homePubInput,
                                         location = locationInput,
                                         dartSetup = dartSetupInput,
@@ -655,14 +718,12 @@ fun PublicPlayerProfileDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = character.avatarRes),
-                        contentDescription = character.displayName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .border(2.dp, palette.primaryBright, CircleShape)
+                    PlayerAvatarBadge(
+                        avatarIcon = showcase.effectiveAvatarIcon,
+                        character = character,
+                        size = 54.dp,
+                        borderColor = palette.primaryBright,
+                        borderWidth = 2.dp
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

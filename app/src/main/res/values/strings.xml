@@ -121,9 +121,9 @@
     <string name="settings_drop_rate_value">%1$d / 100 (%1$d%%)</string>
     <string name="settings_drop_rate_off">Off (0 / 100)</string>
     <string name="settings_drop_preset_off">Off</string>
-    <string name="settings_drop_preset_avg">2% Avg</string>
-    <string name="settings_drop_preset_high">5%</string>
-    <string name="settings_drop_preset_chaos">10%</string>
+    <string name="settings_drop_preset_avg" formatted="false">2% Avg</string>
+    <string name="settings_drop_preset_high" formatted="false">5%</string>
+    <string name="settings_drop_preset_chaos" formatted="false">10%</string>
     <string name="settings_how_to_play_title">How Crossline Works</string>
     <string name="settings_how_to_play_body">Start on the horizontal line: Double 11, Bullseye, and Double 6 (or switch to Trebles for T11, Bullseye, and T6). Under the 1 Arrow Per Target rule, throw your 1st arrow at 11, your 2nd arrow at the Bull, and your 3rd arrow at 6—even if you miss a target, your next arrow moves on to the next target along the line. Once all three targets on the line are hit, the board rotates one step (14 • Bull • 10) through all 10 diameters.</string>
     <string name="settings_website_card_title">Official Website</string>
@@ -213,7 +213,7 @@
     <string name="pub_pack_redeem_title">Join Your Pub\'s Darts Team License</string>
     <string name="pub_pack_redeem_desc">Paste the invite link or 8-character Pub Team Code sent by your landlord or team captain to unlock the full £1.99 game at no cost.</string>
     <string name="pub_pack_redeem_input_label">Pub Team Link or 8-Char Code</string>
-    <string name="pub_pack_redeem_input_hint">e.g. PUB7K9M2 or https://crosslinedarts.co.uk/pub-team?code=...</string>
+    <string name="pub_pack_redeem_input_hint">e.g. PUB7K9M2 or https://crosslinedarts.co.uk/pub-team?code=…</string>
     <string name="pub_pack_redeem_player_label">Your Darts Player Name</string>
     <string name="pub_pack_redeem_cta">Claim My Pub Team Download</string>
 
@@ -383,7 +383,7 @@
     <string name="competition_video_darts_label">Total Darts</string>
     <string name="competition_video_time_label">Time (sec)</string>
     <string name="competition_video_url_label">YouTube Video or Shorts Link</string>
-    <string name="competition_video_url_hint">https://youtu.be/... or youtube.com/shorts/...</string>
+    <string name="competition_video_url_hint">https://youtu.be/… or youtube.com/shorts/…</string>
     <string name="competition_video_open_youtube_upload">Open YouTube App to Upload Video</string>
     <string name="competition_video_submit_cta">Post Challenge to Leaderboard</string>
     <string name="competition_video_cancel_cta">Cancel</string>
@@ -467,6 +467,11 @@
     <string name="profile_stat_runs">Circuits</string>
     <string name="profile_no_completed_circuit">No completed circuit yet</string>
     <string name="cd_open_profile">Open player profile</string>
+    <string name="profile_avatar_section_title">Custom Avatar Icon</string>
+    <string name="profile_avatar_section_subtitle">Pick a custom darts badge or use your thrower portrait</string>
+    <string name="profile_avatar_selected_badge">Selected</string>
+    <string name="profile_guest_avatar_label">Oche Guest</string>
+    <string name="cd_select_avatar_icon">Select %1$s avatar icon</string>
 
     <!-- Live Practice Camera & Timer Mode -->
     <string name="practice_cam_title">Live Practice Camera</string>
@@ -555,6 +560,56 @@
     <string name="cd_pro_locked">Requires Crossline Pro</string>
     <string name="cd_cosmetic_locked">Unlock cosmetic pack</string>
     <string name="cd_dartboard">Interactive dartboard showing active crossline targets</string>
+    <!-- National Pub vs. Pub League (Live Firestore Sync) -->
+    <string name="pub_league_live_sync_badge">LIVE FIRESTORE • %1$d PUBS</string>
+    <string name="pub_league_live_submissions_count">%1$d live squad runs</string>
+    <string name="pub_league_submit_run_cta">Submit Pub Run</string>
+    <string name="pub_league_update_run_cta">Update Pub Run</string>
+    <string name="pub_league_region_all">All UK</string>
+    <string name="pub_league_search_placeholder">Search pub or town…</string>
+    <string name="pub_league_no_filter_matches_title">No Pubs Match This Filter</string>
+    <string name="pub_league_no_filter_matches_desc">Try clearing your search or switching to All UK to see every ranked pub squad.</string>
+    <string name="pub_league_clear_filters_cta">Reset Filters</string>
+    <string name="pub_league_top3_formula_label">TOP-3 AVG: %1$s</string>
+    <string name="pub_league_live_member_tag">LIVE</string>
+    <string name="pub_league_dialog_title">Submit to National Pub League</string>
+    <string name="pub_league_dialog_subtitle">Post your %1$s circuit run straight to your pub\'s live squad average.</string>
+    <string name="pub_league_dialog_name_label">Player Nickname</string>
+    <string name="pub_league_dialog_pub_label">Pub Name</string>
+    <string name="pub_league_dialog_pub_placeholder">e.g. The Red Lion</string>
+    <string name="pub_league_dialog_town_label">Town / City (optional)</string>
+    <string name="pub_league_dialog_town_placeholder">e.g. Manchester</string>
+    <string name="pub_league_dialog_region_label">UK Region</string>
+    <string name="pub_league_dialog_time_label">Circuit Time (M:SS or sec)</string>
+    <string name="pub_league_dialog_darts_label">Total Darts (30–5000)</string>
+    <string name="pub_league_dialog_youtube_label">YouTube Proof Link (optional)</string>
+    <string name="pub_league_dialog_youtube_placeholder">https://youtu.be/…</string>
+    <string name="pub_league_dialog_use_pb_chip">Use PB (%1$s • %2$dd)</string>
+    <string name="pub_league_dialog_use_clip_chip">Use Filmed Run (%1$s)</string>
+    <string name="pub_league_dialog_submit_cta">Post Live Pub Run</string>
+    <string name="pub_league_dialog_submitting_cta">Syncing to Firestore…</string>
+    <string name="pub_league_dialog_withdraw_cta">Withdraw My Pub Run</string>
+    <string name="pub_league_dialog_withdraw_confirm">Tap Again to Remove</string>
+    <string name="pub_league_dialog_cancel">Cancel</string>
+    <string name="pub_league_dialog_err_pub">Enter your pub name (2–60 characters).</string>
+    <string name="pub_league_dialog_err_time">Enter a valid circuit time (e.g. 1:42 or 102).</string>
+    <string name="pub_league_dialog_err_darts">Enter total darts between 30 and 5000.</string>
+    <string name="pub_league_dialog_err_youtube">Paste a valid YouTube link or leave blank.</string>
+    <string name="cd_clear_pub_search">Clear pub search</string>
+    <string name="cd_dismiss_status">Dismiss status message</string>
+
+    <!-- Active Dartboard Social Share (WhatsApp & Twitter/X) -->
+    <string name="board_share_pill_label">Share</string>
+    <string name="board_share_dialog_title">Share Current Stage</string>
+    <string name="board_share_dialog_subtitle">Challenge your mates with your live Crossline stage and time.</string>
+    <string name="board_share_stage_label">ACTIVE STAGE</string>
+    <string name="board_share_time_label">TIME</string>
+    <string name="board_share_darts_label">DARTS</string>
+    <string name="board_share_whatsapp_cta">WhatsApp</string>
+    <string name="board_share_twitter_cta">Twitter / X</string>
+    <string name="board_share_more_apps_cta">Share via Other Apps</string>
+    <string name="cd_board_share_button">Share current stage and time to WhatsApp or Twitter</string>
+
     <string name="cd_close_sheet">Close</string>
     <string name="cd_sign_out">Sign out of Google competition account</string>
 </resources>

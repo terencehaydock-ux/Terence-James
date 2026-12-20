@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -175,6 +176,24 @@ fun DartboardCanvas(
         ),
         label = "idle_arm_bob"
     )
+    val beamFlowPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1350, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "beam_flow_phase"
+    )
+    val targetRipplePhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "target_ripple_phase"
+    )
 
     // Throw Arcade & Right-Mouse-Button (RMB) Steady Aim state
     var isAiming by remember { mutableStateOf(false) }
@@ -192,6 +211,25 @@ fun DartboardCanvas(
         isRightMouseSteady = !isRightMouseSteady
     }
 
+    // Pre-computed deterministic compressed sisal bristle pores & fiber veins (zero per-frame allocation)
+    val sisalGrainDots = remember {
+        val rng = java.util.Random(18020L)
+        List(240) {
+            val r = kotlin.math.sqrt(rng.nextFloat()) * 0.99f
+            val theta = rng.nextFloat() * (2f * PI.toFloat())
+            val sizeFactor = 0.0022f + rng.nextFloat() * 0.0036f
+            val isLight = rng.nextBoolean()
+            val alpha = 0.032f + rng.nextFloat() * 0.052f
+            SisalGrainSpec(
+                nx = (cos(theta.toDouble()) * r).toFloat(),
+                ny = (sin(theta.toDouble()) * r).toFloat(),
+                sizeFactor = sizeFactor,
+                isLight = isLight,
+                alpha = alpha
+            )
+        }
+    }
+
     // Unified Throw Visual Timeline (Arm whip -> 3D Dart Flight -> Stick Ripple OR Bounce-Out Tumble)
     var activeThrow by remember { mutableStateOf<ThrowVisualEvent?>(null) }
     var lastLandedDartId by remember { mutableStateOf<Int?>(null) }
@@ -201,10 +239,28 @@ fun DartboardCanvas(
     val dropFallProgress = remember { Animatable(1f) }
     val rippleProgress = remember { Animatable(1f) }
     val robinHoodBurstProgress = remember { Animatable(1f) }
+    val hitCalloutProgress = remember { Animatable(1f) }
+    val lineClearFlashProgress = remember { Animatable(1f) }
     var isDartAirborne by remember { mutableStateOf(false) }
     var isDropFalling by remember { mutableStateOf(false) }
     var ripplePoint by remember { mutableStateOf<Offset?>(null) }
     var robinHoodPoint by remember { mutableStateOf<Offset?>(null) }
+    var hitCalloutPoint by remember { mutableStateOf<Offset?>(null) }
+    var hitCalloutLabel by remember { mutableStateOf<String?>(null) }
+    var hitCalloutIsBull by remember { mutableStateOf(false) }
+    var prevCompletedCount by remember { mutableStateOf(completedStages.size) }
+
+    // Trigger full-board emerald & gold ring celebration flash whenever a crossline stage is cleared
+    LaunchedEffect(completedStages.size) {
+        if (completedStages.size > prevCompletedCount) {
+            lineClearFlashProgress.snapTo(0f)
+            lineClearFlashProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 920, easing = FastOutSlowInEasing)
+            )
+        }
+        prevCompletedCount = completedStages.size
+    }
 
     LaunchedEffect(lastThrowVisual?.nonce) {
         val event = lastThrowVisual ?: return@LaunchedEffect
@@ -264,6 +320,20 @@ fun DartboardCanvas(
                     robinHoodBurstProgress.animateTo(
                         targetValue = 1f,
                         animationSpec = tween(durationMillis = 1650, easing = FastOutSlowInEasing)
+                    )
+                }
+            }
+            // Trigger floating on-board hit badge for target hits & bullseyes
+            val landedDart = currentVisitDarts.firstOrNull { it.id == event.dartId }
+            if (!event.wasRobinHood && landedDart != null && landedDart.matchedSlot != null) {
+                hitCalloutPoint = Offset(event.nx, event.ny)
+                hitCalloutIsBull = landedDart.matchedSlot == TargetSlot.BULL
+                hitCalloutLabel = if (hitCalloutIsBull) "BULLSEYE!" else "HIT ${landedDart.bed.shortLabel}!"
+                launch {
+                    hitCalloutProgress.snapTo(0f)
+                    hitCalloutProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing)
                     )
                 }
             }
@@ -484,27 +554,147 @@ fun DartboardCanvas(
             val innerBullR = boardRadius * DartboardGeometry.INNER_BULL_RADIUS
             val numberRingR = boardRadius * DartboardGeometry.NUMBER_RING_RADIUS
 
-            // 1. Atmospheric spotlight behind the board
+            // 1. Overhead oche lamp bloom + deep wall drop shadow beneath cabinet
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        boardTheme.spotlightColor.copy(alpha = 0.20f),
+                        boardTheme.spotlightColor.copy(alpha = 0.28f),
+                        boardTheme.spotlightColor.copy(alpha = 0.08f),
                         boardTheme.backdropBottom.copy(alpha = 0f)
                     ),
-                    center = center,
-                    radius = boardRadius * 1.12f
+                    center = Offset(center.x, center.y - boardRadius * 0.16f),
+                    radius = boardRadius * 1.18f
                 ),
-                radius = boardRadius * 1.12f,
+                radius = boardRadius * 1.18f,
+                center = Offset(center.x, center.y - boardRadius * 0.10f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.72f),
+                        Color.Black.copy(alpha = 0.42f),
+                        Color.Transparent
+                    ),
+                    center = Offset(center.x + boardRadius * 0.025f, center.y + boardRadius * 0.048f),
+                    radius = boardRadius * 1.07f
+                ),
+                radius = boardRadius * 1.07f,
+                center = Offset(center.x + boardRadius * 0.025f, center.y + boardRadius * 0.048f)
+            )
+
+            // 2. 3D Bevelled Cabinet Surround + Brushed Metallic Rim + Number Ring Wire & Clips
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        boardTheme.surroundColor.copy(alpha = 1f),
+                        boardTheme.surroundColor,
+                        Color.Black.copy(alpha = 0.88f)
+                    ),
+                    center = Offset(center.x, center.y - boardRadius * 0.38f),
+                    radius = boardRadius * 1.38f
+                ),
+                radius = boardRadius,
+                center = center
+            )
+            // Brushed metallic outer rim with specular top-left highlight sweep
+            drawCircle(
+                brush = Brush.sweepGradient(
+                    colors = listOf(
+                        boardTheme.outerRimColor.copy(alpha = 0.55f),
+                        boardTheme.outerRimColor.copy(alpha = 0.30f),
+                        boardTheme.outerRimColor.copy(alpha = 0.65f),
+                        ChalkIvory.copy(alpha = 0.72f),
+                        boardTheme.outerRimColor.copy(alpha = 0.92f),
+                        boardTheme.outerRimColor.copy(alpha = 0.55f)
+                    ),
+                    center = center
+                ),
+                radius = boardRadius,
+                center = center,
+                style = Stroke(width = (boardRadius * 0.016f).coerceAtLeast(1.8f))
+            )
+            // Subtle inner specular bevel ring
+            drawCircle(
+                color = ChalkIvory.copy(alpha = 0.10f),
+                radius = boardRadius * 0.985f,
+                center = center,
+                style = Stroke(width = (boardRadius * 0.004f).coerceAtLeast(0.8f))
+            )
+
+            // Authentic outer metallic number-ring wire + 4 mounting clips
+            val wireRingR = numberRingR * 1.088f
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.55f),
+                radius = wireRingR,
+                center = Offset(center.x + boardRadius * 0.005f, center.y + boardRadius * 0.008f),
+                style = Stroke(width = (boardRadius * 0.008f).coerceAtLeast(1.2f))
+            )
+            drawCircle(
+                color = boardTheme.spiderWire.copy(alpha = 0.42f),
+                radius = wireRingR,
+                center = center,
+                style = Stroke(width = (boardRadius * 0.006f).coerceAtLeast(1.0f))
+            )
+            for (clipDeg in listOf(45.0, 135.0, 225.0, 315.0)) {
+                val clipRad = Math.toRadians(clipDeg)
+                val cStart = Offset(
+                    x = center.x + (cos(clipRad) * (doubleOuterR * 1.01f)).toFloat(),
+                    y = center.y + (sin(clipRad) * (doubleOuterR * 1.01f)).toFloat()
+                )
+                val cEnd = Offset(
+                    x = center.x + (cos(clipRad) * (wireRingR * 1.02f)).toFloat(),
+                    y = center.y + (sin(clipRad) * (wireRingR * 1.02f)).toFloat()
+                )
+                val rivetPt = Offset(
+                    x = center.x + (cos(clipRad) * (wireRingR * 1.015f)).toFloat(),
+                    y = center.y + (sin(clipRad) * (wireRingR * 1.015f)).toFloat()
+                )
+                drawLine(
+                    color = Color.Black.copy(alpha = 0.55f),
+                    start = cStart + Offset(1.5f, 2f),
+                    end = cEnd + Offset(1.5f, 2f),
+                    strokeWidth = (boardRadius * 0.016f).coerceAtLeast(2.2f),
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = boardTheme.outerRimColor.copy(alpha = 0.72f),
+                    start = cStart,
+                    end = cEnd,
+                    strokeWidth = (boardRadius * 0.014f).coerceAtLeast(2f),
+                    cap = StrokeCap.Round
+                )
+                // Brushed brass/steel mounting rivet
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(ChalkIvory.copy(alpha = 0.9f), boardTheme.outerRimColor, OcheObsidian),
+                        center = rivetPt + Offset(-1f, -1f),
+                        radius = (boardRadius * 0.018f).coerceAtLeast(3f)
+                    ),
+                    radius = (boardRadius * 0.012f).coerceAtLeast(2.2f),
+                    center = rivetPt
+                )
+            }
+            // Subtle studio catch-light diagonal sheen across the dark cabinet surround
+            drawCircle(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        ChalkIvory.copy(alpha = 0.09f),
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.24f)
+                    ),
+                    start = Offset(center.x - boardRadius, center.y - boardRadius),
+                    end = Offset(center.x + boardRadius, center.y + boardRadius)
+                ),
+                radius = boardRadius * 0.985f,
                 center = center
             )
 
-            // 2. Outer cabinet surround + sleek minimal metallic rim
-            drawCircle(color = boardTheme.surroundColor, radius = boardRadius, center = center)
+            // Recessed sisal bed shadow collar
             drawCircle(
-                color = boardTheme.outerRimColor.copy(alpha = 0.72f),
-                radius = boardRadius,
-                center = center,
-                style = Stroke(width = (boardRadius * 0.011f).coerceAtLeast(1.2f))
+                color = Color.Black.copy(alpha = 0.65f),
+                radius = doubleOuterR * 1.018f,
+                center = center
             )
 
             // 3. All 20 wedges (single, double, treble rings)
@@ -543,13 +733,102 @@ fun DartboardCanvas(
                 )
             }
 
-            // 4. Outer Bull (25) & Inner Bull (50)
+            // 4. Outer Bull (25) & Inner Bull (50) with tactile enamel depth
             drawCircle(color = boardTheme.outerBull, radius = outerBullR, center = center)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.28f)
+                    ),
+                    center = center,
+                    radius = outerBullR
+                ),
+                radius = outerBullR,
+                center = center
+            )
             drawCircle(color = boardTheme.innerBull, radius = innerBullR, center = center)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.26f),
+                        Color.Transparent
+                    ),
+                    center = Offset(center.x - innerBullR * 0.28f, center.y - innerBullR * 0.28f),
+                    radius = innerBullR * 0.85f
+                ),
+                radius = innerBullR,
+                center = center
+            )
 
-            // 5. Minimal Pro Blade Wiring (drawn beneath active highlights so beds & targets pop cleanly)
-            val bladeWireWidth = (boardRadius * 0.0022f).coerceAtLeast(0.65f)
-            // Whisper-thin radial wedge dividers
+            // 4b. Compressed Sisal Bristle Micro-Grain, Directional Overhead Spotlight & Surface Vignette
+            sisalGrainDots.forEach { grain ->
+                drawCircle(
+                    color = (if (grain.isLight) ChalkIvory else Color.Black).copy(alpha = grain.alpha),
+                    radius = (doubleOuterR * grain.sizeFactor).coerceAtLeast(0.8f),
+                    center = Offset(
+                        x = center.x + grain.nx * doubleOuterR,
+                        y = center.y + grain.ny * doubleOuterR
+                    )
+                )
+            }
+            // Subtle pressed-sisal biscuit seams (authentic hair-thin natural fiber lines)
+            for (seamDeg in listOf(12.0, 88.0, 154.0, 232.0, 308.0)) {
+                val sRad = Math.toRadians(seamDeg)
+                drawLine(
+                    color = Color.Black.copy(alpha = 0.075f),
+                    start = Offset(
+                        x = center.x + (cos(sRad) * outerBullR * 1.4f).toFloat(),
+                        y = center.y + (sin(sRad) * outerBullR * 1.4f).toFloat()
+                    ),
+                    end = Offset(
+                        x = center.x + (cos(sRad) * doubleOuterR * 0.96f).toFloat(),
+                        y = center.y + (sin(sRad) * doubleOuterR * 0.96f).toFloat()
+                    ),
+                    strokeWidth = (boardRadius * 0.0022f).coerceAtLeast(0.7f)
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.13f),
+                        Color.White.copy(alpha = 0.03f),
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.24f)
+                    ),
+                    center = Offset(center.x - doubleOuterR * 0.14f, center.y - doubleOuterR * 0.28f),
+                    radius = doubleOuterR * 1.24f
+                ),
+                radius = doubleOuterR,
+                center = center
+            )
+            // Subtle sisal fiber concentric sheen texture + recessed double-wire edge shadow
+            for (texFraction in listOf(0.24f, 0.42f, 0.68f, 0.85f)) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.028f),
+                    radius = doubleOuterR * texFraction,
+                    center = center,
+                    style = Stroke(width = (boardRadius * 0.002f).coerceAtLeast(0.6f))
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.26f)
+                    ),
+                    center = center,
+                    radius = doubleOuterR
+                ),
+                radius = doubleOuterR,
+                center = center
+            )
+
+            // 5. Pro 3D Razor-Blade Spider Wiring (recessed shadow groove + metallic specular edge)
+            val bladeWireWidth = (boardRadius * 0.0030f).coerceAtLeast(0.85f)
+            val wireShadowShift = Offset(boardRadius * 0.0022f, boardRadius * 0.0028f)
+            // Radial wedge dividers
             for (i in 0 until 20) {
                 val boundaryDeg = DartboardGeometry.wedgeStartDegrees(i)
                 val rad = Math.toRadians(boundaryDeg.toDouble())
@@ -562,49 +841,63 @@ fun DartboardCanvas(
                     y = center.y + (sin(rad) * doubleOuterR).toFloat()
                 )
                 drawLine(
-                    color = boardTheme.spiderWire.copy(alpha = 0.16f),
+                    color = Color.Black.copy(alpha = 0.34f),
+                    start = start + wireShadowShift,
+                    end = end + wireShadowShift,
+                    strokeWidth = bladeWireWidth * 1.05f
+                )
+                drawLine(
+                    color = boardTheme.spiderWire.copy(alpha = 0.42f),
                     start = start,
                     end = end,
-                    strokeWidth = bladeWireWidth * 0.85f
+                    strokeWidth = bladeWireWidth * 0.78f
                 )
             }
-            // Minimal concentric blade rings: crisp outer scoring boundary + subtle bull rings
-            drawCircle(
-                color = boardTheme.spiderWire.copy(alpha = 0.44f),
-                radius = doubleOuterR,
-                center = center,
-                style = Stroke(width = bladeWireWidth * 1.15f)
-            )
-            drawCircle(
-                color = boardTheme.spiderWire.copy(alpha = 0.34f),
-                radius = outerBullR,
-                center = center,
-                style = Stroke(width = bladeWireWidth)
-            )
-            drawCircle(
-                color = boardTheme.spiderWire.copy(alpha = 0.32f),
-                radius = innerBullR,
-                center = center,
-                style = Stroke(width = bladeWireWidth)
-            )
+            // Concentric razor rings (doubles, trebles, bulls) with metallic sheen
+            for (ringR in listOf(doubleOuterR, doubleInnerR, trebleOuterR, trebleInnerR, outerBullR, innerBullR)) {
+                val isPrimaryRing = ringR == doubleOuterR || ringR == outerBullR || ringR == innerBullR
+                drawCircle(
+                    color = Color.Black.copy(alpha = if (isPrimaryRing) 0.44f else 0.28f),
+                    radius = ringR,
+                    center = center + wireShadowShift,
+                    style = Stroke(width = bladeWireWidth * (if (isPrimaryRing) 1.35f else 1.0f))
+                )
+                drawCircle(
+                    color = boardTheme.spiderWire.copy(alpha = if (isPrimaryRing) 0.62f else 0.42f),
+                    radius = ringR,
+                    center = center,
+                    style = Stroke(width = bladeWireWidth * (if (isPrimaryRing) 1.05f else 0.75f))
+                )
+            }
 
-            // 6. Completed lines subtle emerald rim ticks
+            // 6. Completed lines emerald rim progress ticks with soft bloom
             completedStages.forEach { record ->
                 listOf(record.stage.firstWedgeIndex, record.stage.secondWedgeIndex).forEach { wedgeIdx ->
                     val startA = DartboardGeometry.wedgeStartDegrees(wedgeIdx) + 3f
+                    val tickSize = Size(boardRadius * 1.984f, boardRadius * 1.984f)
+                    val tickTopLeft = Offset(center.x - boardRadius * 0.992f, center.y - boardRadius * 0.992f)
                     drawArc(
-                        color = EmeraldHit.copy(alpha = 0.65f),
+                        color = EmeraldHit.copy(alpha = 0.28f),
+                        startAngle = startA - 1f,
+                        sweepAngle = DartboardGeometry.WEDGE_SWEEP_DEGREES - 4f,
+                        useCenter = false,
+                        topLeft = tickTopLeft,
+                        size = tickSize,
+                        style = Stroke(width = boardRadius * 0.040f, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = EmeraldHit.copy(alpha = 0.85f),
                         startAngle = startA,
                         sweepAngle = DartboardGeometry.WEDGE_SWEEP_DEGREES - 6f,
                         useCenter = false,
-                        topLeft = Offset(center.x - boardRadius * 0.992f, center.y - boardRadius * 0.992f),
-                        size = Size(boardRadius * 1.984f, boardRadius * 1.984f),
-                        style = Stroke(width = boardRadius * 0.022f, cap = StrokeCap.Round)
+                        topLeft = tickTopLeft,
+                        size = tickSize,
+                        style = Stroke(width = boardRadius * 0.020f, cap = StrokeCap.Round)
                     )
                 }
             }
 
-            // 6. Active Crossline Highlights & Sightline Beam
+            // 6b. Active Crossline Highlights, Expanding Target Pulse Ripples & Flowing Sightline Beam
             if (!isGameComplete) {
                 val firstCleared = TargetSlot.FIRST_RING in clearedSlots
                 val bullCleared = TargetSlot.BULL in clearedSlots
@@ -625,6 +918,7 @@ fun DartboardCanvas(
                     isCleared = firstCleared,
                     isFocused = firstFocused,
                     pulseAlpha = pulseAlpha,
+                    ripplePhase = targetRipplePhase,
                     glowColor = boardTheme.beamGlow,
                     coreColor = boardTheme.beamCore
                 )
@@ -637,6 +931,7 @@ fun DartboardCanvas(
                     isCleared = secondCleared,
                     isFocused = secondFocused,
                     pulseAlpha = pulseAlpha,
+                    ripplePhase = targetRipplePhase,
                     glowColor = boardTheme.beamGlow,
                     coreColor = boardTheme.beamCore
                 )
@@ -660,6 +955,17 @@ fun DartboardCanvas(
                     )
                 } else {
                     val bullAlphaScale = if (bullFocused) 1f else 0.35f
+                    if (bullFocused) {
+                        // Expanding radar pulse ring around active bullseye
+                        val bullRippleR = bullHighlightRadius * (1.0f + targetRipplePhase * 0.95f)
+                        val bullRippleAlpha = (1f - targetRipplePhase).coerceIn(0f, 1f) * 0.65f
+                        drawCircle(
+                            color = boardTheme.beamCore.copy(alpha = bullRippleAlpha),
+                            radius = bullRippleR,
+                            center = center,
+                            style = Stroke(width = boardRadius * 0.012f * (1f - targetRipplePhase * 0.5f))
+                        )
+                    }
                     drawCircle(
                         color = boardTheme.beamCore.copy(alpha = (0.25f + pulseAlpha * 0.30f) * bullAlphaScale),
                         radius = bullHighlightRadius * (if (bullFocused) 1.28f else 1.08f),
@@ -683,30 +989,49 @@ fun DartboardCanvas(
                     x = center.x - (cos(beamRad) * beamMidR).toFloat(),
                     y = center.y - (sin(beamRad) * beamMidR).toFloat()
                 )
+                // Soft wide atmospheric bloom beam
                 drawLine(
-                    color = boardTheme.beamGlow.copy(alpha = 0.24f),
+                    color = boardTheme.beamGlow.copy(alpha = 0.16f + pulseAlpha * 0.14f),
                     start = startPt,
                     end = endPt,
-                    strokeWidth = boardRadius * 0.045f,
+                    strokeWidth = boardRadius * 0.062f,
                     cap = StrokeCap.Round
                 )
+                // Crisp inner glowing beam
                 drawLine(
-                    color = boardTheme.beamCore.copy(alpha = 0.78f),
+                    color = boardTheme.beamCore.copy(alpha = 0.30f + pulseAlpha * 0.15f),
+                    start = startPt,
+                    end = endPt,
+                    strokeWidth = boardRadius * 0.020f,
+                    cap = StrokeCap.Round
+                )
+                // Animated flowing dashed sightline core
+                val dashOn = boardRadius * 0.036f
+                val dashOff = boardRadius * 0.022f
+                val dashCycle = dashOn + dashOff
+                drawLine(
+                    color = boardTheme.beamCore.copy(alpha = 0.88f),
                     start = startPt,
                     end = endPt,
                     strokeWidth = boardRadius * 0.010f,
                     cap = StrokeCap.Round,
                     pathEffect = PathEffect.dashPathEffect(
-                        floatArrayOf(boardRadius * 0.035f, boardRadius * 0.022f),
-                        0f
+                        floatArrayOf(dashOn, dashOff),
+                        phase = -beamFlowPhase * dashCycle
                     )
                 )
             }
 
-            // 7. Number Ring Labels
+            // 7. Number Ring Labels with crisp shadow & backlit active medallions
             val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textAlign = Paint.Align.CENTER
                 typeface = numberTypeface
+                setShadowLayer(
+                    (boardRadius * 0.018f).coerceAtLeast(3f),
+                    0f,
+                    (boardRadius * 0.008f).coerceAtLeast(1.5f),
+                    android.graphics.Color.BLACK
+                )
             }
             for (i in 0 until 20) {
                 val num = DartboardGeometry.BOARD_NUMBERS[i]
@@ -720,19 +1045,32 @@ fun DartboardCanvas(
                 val tx = center.x + (cos(angleRad) * numberRingR).toFloat()
                 val ty = center.y + (sin(angleRad) * numberRingR).toFloat()
 
-                // Highlight halo ring around the two active opposite target numbers
+                // Backlit brass/emerald medallion around the two active opposite target numbers
                 if (isActive) {
                     val badgeColor = if (isHitOnCurrent) EmeraldHit else boardTheme.beamCore
                     drawCircle(
-                        color = badgeColor.copy(alpha = if (isHitOnCurrent) 0.24f else 0.18f + pulseAlpha * 0.14f),
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                badgeColor.copy(alpha = if (isHitOnCurrent) 0.42f else 0.30f + pulseAlpha * 0.22f),
+                                badgeColor.copy(alpha = 0.06f),
+                                Color.Transparent
+                            ),
+                            center = Offset(tx, ty),
+                            radius = boardRadius * 0.125f
+                        ),
+                        radius = boardRadius * 0.125f,
+                        center = Offset(tx, ty)
+                    )
+                    drawCircle(
+                        color = OcheObsidian.copy(alpha = 0.72f),
                         radius = boardRadius * 0.088f,
                         center = Offset(tx, ty)
                     )
                     drawCircle(
-                        color = badgeColor.copy(alpha = 0.85f),
+                        color = badgeColor.copy(alpha = 0.92f),
                         radius = boardRadius * 0.088f,
                         center = Offset(tx, ty),
-                        style = Stroke(width = boardRadius * 0.010f)
+                        style = Stroke(width = boardRadius * 0.011f)
                     )
                 }
 
@@ -740,25 +1078,41 @@ fun DartboardCanvas(
                 textPaint.color = when {
                     isHitOnCurrent -> EmeraldHit.toArgb()
                     isActive -> boardTheme.beamCore.toArgb()
-                    else -> boardTheme.numberColor.copy(alpha = 0.88f).toArgb()
+                    else -> boardTheme.numberColor.copy(alpha = 0.92f).toArgb()
                 }
                 val metrics = textPaint.fontMetrics
                 val baselineY = ty - (metrics.ascent + metrics.descent) / 2f
                 drawContext.canvas.nativeCanvas.drawText(num.toString(), tx, baselineY, textPaint)
             }
 
-            // 9. Impact Ripple Effect
+            // 9. Sisal Impact Shockwave Ripple + Directional Spark Burst
             val ripplePt = ripplePoint
             if (ripplePt != null && rippleProgress.value < 1f) {
                 val p = rippleProgress.value
                 val rx = center.x + ripplePt.x * boardRadius
                 val ry = center.y + ripplePt.y * boardRadius
+                val landedDart = currentVisitDarts.firstOrNull { it.id == lastLandedDartId }
+                val isTargetHit = landedDart?.matchedSlot != null
+                val burstColor = if (isTargetHit) EmeraldHit else boardTheme.beamCore
                 drawCircle(
-                    color = boardTheme.beamCore.copy(alpha = (1f - p) * 0.78f),
-                    radius = boardRadius * (0.03f + p * 0.12f),
+                    color = burstColor.copy(alpha = (1f - p) * 0.85f),
+                    radius = boardRadius * (0.025f + p * 0.135f),
                     center = Offset(rx, ry),
-                    style = Stroke(width = boardRadius * 0.014f * (1f - p * 0.5f))
+                    style = Stroke(width = boardRadius * 0.015f * (1f - p * 0.55f))
                 )
+                val sparkCount = if (isTargetHit) 10 else 6
+                for (sIdx in 0 until sparkCount) {
+                    val sAngle = sIdx * (2.0 * PI / sparkCount) + 0.25
+                    val sStartR = boardRadius * (0.018f + p * 0.065f)
+                    val sEndR = boardRadius * (0.042f + p * (if (isTargetHit) 0.145f else 0.095f))
+                    drawLine(
+                        color = (if (sIdx % 2 == 0) burstColor else ChalkIvory).copy(alpha = (1f - p) * 0.90f),
+                        start = Offset(rx + (cos(sAngle) * sStartR).toFloat(), ry + (sin(sAngle) * sStartR).toFloat()),
+                        end = Offset(rx + (cos(sAngle) * sEndR).toFloat(), ry + (sin(sAngle) * sEndR).toFloat()),
+                        strokeWidth = (boardRadius * 0.008f * (1f - p * 0.4f)).coerceAtLeast(1.2f),
+                        cap = StrokeCap.Round
+                    )
+                }
             }
 
             // 10. Current Visit Stuck Dart Pins (skip dropped darts & dart currently in mid-air!)
@@ -817,7 +1171,41 @@ fun DartboardCanvas(
                 )
             }
 
-            // 11. Precision Aiming Reticle (with RMB Sweet-Spot Window & Over-Hold Muscle Tremor)
+            // 10c. Line-Cleared Emerald/Gold Ring Celebration Sweep & Floating Target Hit Callout
+            if (lineClearFlashProgress.value < 1f) {
+                val lp = lineClearFlashProgress.value
+                val flashAlpha = (1f - lp).coerceIn(0f, 1f)
+                drawCircle(
+                    color = EmeraldHit.copy(alpha = flashAlpha * 0.55f),
+                    radius = doubleOuterR * (0.94f + lp * 0.16f),
+                    center = center,
+                    style = Stroke(width = boardRadius * 0.042f * (1f - lp * 0.65f))
+                )
+                drawCircle(
+                    color = BrassGoldBright.copy(alpha = flashAlpha * 0.48f),
+                    radius = doubleOuterR * (0.86f + lp * 0.22f),
+                    center = center,
+                    style = Stroke(width = boardRadius * 0.018f * (1f - lp * 0.5f))
+                )
+            }
+            val hitPt = hitCalloutPoint
+            val hitText = hitCalloutLabel
+            if (hitPt != null && hitText != null && hitCalloutProgress.value < 1f) {
+                drawFloatingHitCallout(
+                    impactPos = Offset(
+                        x = center.x + hitPt.x * boardRadius,
+                        y = center.y + hitPt.y * boardRadius
+                    ),
+                    boardCenter = center,
+                    boardRadius = boardRadius,
+                    progress = hitCalloutProgress.value,
+                    text = hitText,
+                    typeface = numberTypeface,
+                    accentColor = if (hitCalloutIsBull) BrassGoldBright else EmeraldHit
+                )
+            }
+
+            // 11. Precision Holographic Optical Aiming Reticle (rotating focus arcs + sweet-spot lock meter)
             if (isAiming) {
                 val liveAim = aimAnchorNormalized + aimSwayNormalized
                 val reticleCenter = Offset(
@@ -834,35 +1222,77 @@ fun DartboardCanvas(
                     else -> BrassGoldBright
                 }
 
+                // Soft radial optical halo for high contrast on both black & cream sisal beds
                 drawCircle(
-                    color = reticlePrimary.copy(alpha = if (inSweetSpot) 0.28f else 0.20f),
-                    radius = ringRadius,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            OcheObsidian.copy(alpha = 0.42f),
+                            reticlePrimary.copy(alpha = if (inSweetSpot) 0.24f else 0.14f),
+                            Color.Transparent
+                        ),
+                        center = reticleCenter,
+                        radius = ringRadius * 1.48f
+                    ),
+                    radius = ringRadius * 1.48f,
                     center = reticleCenter
+                )
+                // Dark backing stroke so reticle stays razor-sharp against bright cream segments
+                drawCircle(
+                    color = OcheObsidian.copy(alpha = 0.78f),
+                    radius = ringRadius,
+                    center = reticleCenter,
+                    style = Stroke(width = boardRadius * 0.017f)
                 )
                 drawCircle(
                     color = reticlePrimary,
                     radius = ringRadius,
                     center = reticleCenter,
-                    style = Stroke(width = boardRadius * 0.011f)
+                    style = Stroke(width = boardRadius * 0.010f)
                 )
-                if (effectiveSteadyAim) {
-                    // Outer precision lock ring showing sweet-spot lock vs over-hold fatigue warning
-                    drawCircle(
-                        color = (if (isOverheld) CrimsonMiss else BrassGoldBright).copy(alpha = 0.85f),
-                        radius = ringRadius * 1.26f,
-                        center = reticleCenter,
-                        style = Stroke(
-                            width = boardRadius * 0.007f,
-                            pathEffect = PathEffect.dashPathEffect(
-                                floatArrayOf(boardRadius * 0.022f, boardRadius * 0.014f),
-                                0f
-                            )
+
+                // Live steadiness progress sweep arc wrapping the optical ring
+                val focusArcR = ringRadius * 1.24f
+                val focusSweep = (normSteadiness * 360f).coerceIn(28f, 360f)
+                drawArc(
+                    color = reticlePrimary.copy(alpha = 0.22f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(reticleCenter.x - focusArcR, reticleCenter.y - focusArcR),
+                    size = Size(focusArcR * 2f, focusArcR * 2f),
+                    style = Stroke(width = boardRadius * 0.006f)
+                )
+                drawArc(
+                    color = reticlePrimary.copy(alpha = 0.92f),
+                    startAngle = -90f,
+                    sweepAngle = focusSweep,
+                    useCenter = false,
+                    topLeft = Offset(reticleCenter.x - focusArcR, reticleCenter.y - focusArcR),
+                    size = Size(focusArcR * 2f, focusArcR * 2f),
+                    style = Stroke(width = boardRadius * 0.0085f, cap = StrokeCap.Round)
+                )
+
+                // Rotating optical corner brackets when Steady Aim / Sweet Spot is engaged
+                if (effectiveSteadyAim || inSweetSpot) {
+                    val bracketR = ringRadius * 1.44f
+                    val rotDeg = beamFlowPhase * (if (inSweetSpot) 90f else 180f)
+                    for (quad in 0 until 4) {
+                        drawArc(
+                            color = (if (isOverheld) CrimsonMiss else reticlePrimary).copy(alpha = 0.85f),
+                            startAngle = rotDeg + quad * 90f - 16f,
+                            sweepAngle = 32f,
+                            useCenter = false,
+                            topLeft = Offset(reticleCenter.x - bracketR, reticleCenter.y - bracketR),
+                            size = Size(bracketR * 2f, bracketR * 2f),
+                            style = Stroke(width = boardRadius * 0.0075f, cap = StrokeCap.Round)
                         )
-                    )
+                    }
                 }
+
+                // Precision crosshair ticks with dark outline + bright inner core
                 val tickInner = ringRadius * 0.42f
-                val tickOuter = ringRadius * 1.40f
-                val tickStroke = boardRadius * 0.009f
+                val tickOuter = ringRadius * 1.38f
+                val tickStroke = boardRadius * 0.0085f
                 for (angle in listOf(0.0, PI / 2, PI, 3 * PI / 2)) {
                     val s = Offset(
                         reticleCenter.x + (cos(angle) * tickInner).toFloat(),
@@ -873,6 +1303,13 @@ fun DartboardCanvas(
                         reticleCenter.y + (sin(angle) * tickOuter).toFloat()
                     )
                     drawLine(
+                        color = OcheObsidian.copy(alpha = 0.75f),
+                        start = s,
+                        end = e,
+                        strokeWidth = tickStroke * 1.7f,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
                         color = reticlePrimary,
                         start = s,
                         end = e,
@@ -880,31 +1317,58 @@ fun DartboardCanvas(
                         cap = StrokeCap.Round
                     )
                 }
+                // Pinpoint laser center dot
+                drawCircle(
+                    color = OcheObsidian,
+                    radius = boardRadius * 0.015f,
+                    center = reticleCenter
+                )
                 drawCircle(
                     color = ChalkIvory,
-                    radius = boardRadius * 0.011f,
+                    radius = boardRadius * 0.0095f,
                     center = reticleCenter
                 )
 
-                // Live steadiness & breath-window badge above the reticle
+                // Framed tactical telemetry pill above the reticle
                 val labelText = when {
                     isOverheld -> "TREMOR! $currentSteadinessPercent%"
-                    inSweetSpot -> "SWEET SPOT $currentSteadinessPercent%"
-                    effectiveSteadyAim -> "FOCUS… $currentSteadinessPercent%"
-                    else -> "SWAY $currentSteadinessPercent% • HOLD RMB"
+                    inSweetSpot -> "SWEET SPOT • $currentSteadinessPercent%"
+                    effectiveSteadyAim -> "LOCKING… $currentSteadinessPercent%"
+                    else -> "AIM $currentSteadinessPercent%"
                 }
                 val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = reticlePrimary.toArgb()
                     textAlign = Paint.Align.CENTER
-                    textSize = (boardRadius * 0.048f).coerceAtLeast(15f)
+                    textSize = (boardRadius * 0.044f).coerceAtLeast(14f)
                     typeface = numberTypeface
                     isFakeBoldText = true
-                    setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
                 }
+                val badgeW = labelPaint.measureText(labelText) + boardRadius * 0.065f
+                val badgeH = (boardRadius * 0.078f).coerceAtLeast(22f)
+                val badgeCenterY = (reticleCenter.y - ringRadius * 1.80f).coerceAtLeast(boardRadius * 0.09f)
+                val badgeCenterX = reticleCenter.x.coerceIn(
+                    center.x - boardRadius * 0.72f,
+                    center.x + boardRadius * 0.72f
+                )
+                val badgeCorner = androidx.compose.ui.geometry.CornerRadius(badgeH / 2f, badgeH / 2f)
+                drawRoundRect(
+                    color = OcheObsidian.copy(alpha = 0.88f),
+                    topLeft = Offset(badgeCenterX - badgeW / 2f, badgeCenterY - badgeH / 2f),
+                    size = Size(badgeW, badgeH),
+                    cornerRadius = badgeCorner
+                )
+                drawRoundRect(
+                    color = reticlePrimary.copy(alpha = 0.85f),
+                    topLeft = Offset(badgeCenterX - badgeW / 2f, badgeCenterY - badgeH / 2f),
+                    size = Size(badgeW, badgeH),
+                    cornerRadius = badgeCorner,
+                    style = Stroke(width = (boardRadius * 0.0055f).coerceAtLeast(1.2f))
+                )
+                val fm = labelPaint.fontMetrics
                 drawContext.canvas.nativeCanvas.drawText(
                     labelText,
-                    reticleCenter.x,
-                    (reticleCenter.y - ringRadius * 1.65f).coerceAtLeast(boardRadius * 0.08f),
+                    badgeCenterX,
+                    badgeCenterY - (fm.ascent + fm.descent) / 2f,
                     labelPaint
                 )
             }
@@ -996,6 +1460,7 @@ private fun DrawScope.drawTargetRingHighlight(
     isCleared: Boolean,
     isFocused: Boolean = true,
     pulseAlpha: Float,
+    ripplePhase: Float = 0f,
     glowColor: Color,
     coreColor: Color
 ) {
@@ -1020,7 +1485,7 @@ private fun DrawScope.drawTargetRingHighlight(
             useCenter = false,
             topLeft = Offset(center.x - outerR, center.y - outerR),
             size = Size(outerR * 2f, outerR * 2f),
-            style = Stroke(width = bandThickness * 0.22f)
+            style = Stroke(width = bandThickness * 0.24f)
         )
     } else if (isFocused) {
         drawArc(
@@ -1030,7 +1495,7 @@ private fun DrawScope.drawTargetRingHighlight(
             useCenter = false,
             topLeft = Offset(center.x - midR, center.y - midR),
             size = Size(midR * 2f, midR * 2f),
-            style = Stroke(width = bandThickness * 1.72f)
+            style = Stroke(width = bandThickness * 1.85f)
         )
         drawAnnularWedge(
             center = center,
@@ -1047,7 +1512,20 @@ private fun DrawScope.drawTargetRingHighlight(
             useCenter = false,
             topLeft = Offset(center.x - outerR, center.y - outerR),
             size = Size(outerR * 2f, outerR * 2f),
-            style = Stroke(width = bandThickness * 0.22f)
+            style = Stroke(width = bandThickness * 0.24f)
+        )
+        // Expanding golden pulse ring centered on the active target bed
+        val centerRad = Math.toRadians(DartboardGeometry.wedgeCenterDegrees(wedgeIndex).toDouble())
+        val targetPt = Offset(
+            x = center.x + (cos(centerRad) * midR).toFloat(),
+            y = center.y + (sin(centerRad) * midR).toFloat()
+        )
+        val rippleAlpha = (1f - ripplePhase).coerceIn(0f, 1f) * 0.72f
+        drawCircle(
+            color = coreColor.copy(alpha = rippleAlpha),
+            radius = bandThickness * (0.45f + ripplePhase * 1.15f),
+            center = targetPt,
+            style = Stroke(width = (bandThickness * 0.20f * (1f - ripplePhase * 0.5f)).coerceAtLeast(1.2f))
         )
     } else {
         // Secondary upcoming target on the line (dimmed while waiting for its arrow turn)
@@ -1080,41 +1558,91 @@ private fun DrawScope.drawDartPin(
 ) {
     val recoilAngle = if (recoil > 0f) sin(recoil * 4f * PI.toFloat()) * 4.5f * recoil else 0f
     rotate(degrees = recoilAngle, pivot = position) {
-        val shadowOffset = Offset(boardRadius * 0.018f, boardRadius * 0.026f)
-        val pinRadius = (boardRadius * 0.026f).coerceAtLeast(4f)
-        val wingSpan = pinRadius * 1.55f
+        val pinRadius = (boardRadius * 0.028f).coerceAtLeast(4.5f)
+        // Slight 3D perspective protrusion of the tail toward the lower-right viewer angle
+        val tailOffset = Offset(boardRadius * 0.017f, boardRadius * 0.013f)
+        val tailPos = position + tailOffset
+        val shadowEnd = position + Offset(boardRadius * 0.044f, boardRadius * 0.056f)
 
+        // 1. Soft directional shadow cast across the sisal by the protruding dart
+        drawLine(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Black.copy(alpha = 0.58f), Color.Black.copy(alpha = 0.16f)),
+                start = position,
+                end = shadowEnd
+            ),
+            start = position,
+            end = shadowEnd,
+            strokeWidth = pinRadius * 0.72f,
+            cap = StrokeCap.Round
+        )
         drawCircle(
-            color = Color.Black.copy(alpha = 0.50f),
+            color = Color.Black.copy(alpha = 0.34f),
             radius = pinRadius * 1.15f,
-            center = position + shadowOffset
+            center = shadowEnd
         )
 
-        val wingStroke = pinRadius * 0.48f
-        drawLine(
-            color = flightColor,
-            start = Offset(position.x - wingSpan, position.y - wingSpan),
-            end = Offset(position.x + wingSpan, position.y + wingSpan),
-            strokeWidth = wingStroke,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = flightColor,
-            start = Offset(position.x + wingSpan, position.y - wingSpan),
-            end = Offset(position.x - wingSpan, position.y + wingSpan),
-            strokeWidth = wingStroke,
-            cap = StrokeCap.Round
-        )
-
+        // 2. Crisp steel point entry dimple in the sisal
         drawCircle(
             color = OcheObsidian,
-            radius = pinRadius * 0.85f,
+            radius = pinRadius * 0.36f,
             center = position
         )
+
+        // 3. Tapered metallic tungsten barrel protruding out to the flight collar
+        drawLine(
+            color = Color(0xFF94A3B8),
+            start = position,
+            end = tailPos,
+            strokeWidth = pinRadius * 0.52f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = ChalkIvory.copy(alpha = 0.85f),
+            start = position + Offset(-pinRadius * 0.06f, -pinRadius * 0.08f),
+            end = tailPos + Offset(-pinRadius * 0.06f, -pinRadius * 0.08f),
+            strokeWidth = pinRadius * 0.16f,
+            cap = StrokeCap.Round
+        )
+
+        // 4. Sculpted 4-wing molded diamond flights (lit upper fins + shaded lower fins)
+        val wingSpan = pinRadius * 1.72f
+        val wingWidth = pinRadius * 0.52f
+        for (finIdx in 0 until 4) {
+            val finAngleDeg = 45f + finIdx * 90f
+            val isLitFin = finIdx == 2 || finIdx == 3
+            val finFill = if (isLitFin) flightColor else flightColor.copy(alpha = 0.76f)
+            rotate(degrees = finAngleDeg, pivot = tailPos) {
+                val finPath = Path().apply {
+                    moveTo(tailPos.x, tailPos.y)
+                    lineTo(tailPos.x + wingSpan * 0.55f, tailPos.y - wingWidth * 0.55f)
+                    lineTo(tailPos.x + wingSpan, tailPos.y)
+                    lineTo(tailPos.x + wingSpan * 0.55f, tailPos.y + wingWidth * 0.55f)
+                    close()
+                }
+                drawPath(path = finPath, color = finFill)
+                drawPath(
+                    path = finPath,
+                    color = (if (isLitFin) ChalkIvory else accentColor).copy(alpha = 0.48f),
+                    style = Stroke(width = (boardRadius * 0.0024f).coerceAtLeast(0.75f))
+                )
+            }
+        }
+
+        // 5. Rear flight hub & metallic collar cap
         drawCircle(
-            color = accentColor,
-            radius = pinRadius * 0.52f,
-            center = position
+            color = OcheObsidian,
+            radius = pinRadius * 0.72f,
+            center = tailPos
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(ChalkIvory, accentColor, OcheObsidian),
+                center = tailPos + Offset(-pinRadius * 0.16f, -pinRadius * 0.16f),
+                radius = pinRadius * 0.65f
+            ),
+            radius = pinRadius * 0.48f,
+            center = tailPos
         )
     }
 }
@@ -1174,24 +1702,28 @@ private fun DrawScope.drawRobinHoodPin(
             cap = StrokeCap.Round
         )
 
-        // Piggybacking rear flights (slightly larger in perspective since closer to viewer)
-        val rearWingSpan = pinRadius * 1.72f
-        val wingStroke = pinRadius * 0.52f
-        rotate(degrees = 22f, pivot = rearCenter) {
-            drawLine(
-                color = accentColor,
-                start = Offset(rearCenter.x - rearWingSpan, rearCenter.y - rearWingSpan),
-                end = Offset(rearCenter.x + rearWingSpan, rearCenter.y + rearWingSpan),
-                strokeWidth = wingStroke,
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = flightColor,
-                start = Offset(rearCenter.x + rearWingSpan, rearCenter.y - rearWingSpan),
-                end = Offset(rearCenter.x - rearWingSpan, rearCenter.y + rearWingSpan),
-                strokeWidth = wingStroke,
-                cap = StrokeCap.Round
-            )
+        // Piggybacking sculpted 4-fin molded diamond flights (closer to viewer in perspective)
+        val rearWingSpan = pinRadius * 1.92f
+        val rearWingWidth = pinRadius * 0.58f
+        for (finIdx in 0 until 4) {
+            val finAngleDeg = 22f + finIdx * 90f
+            val isLit = finIdx == 2 || finIdx == 3
+            val finFill = if (finIdx % 2 == 0) accentColor else flightColor
+            rotate(degrees = finAngleDeg, pivot = rearCenter) {
+                val finPath = Path().apply {
+                    moveTo(rearCenter.x, rearCenter.y)
+                    lineTo(rearCenter.x + rearWingSpan * 0.56f, rearCenter.y - rearWingWidth * 0.56f)
+                    lineTo(rearCenter.x + rearWingSpan, rearCenter.y)
+                    lineTo(rearCenter.x + rearWingSpan * 0.56f, rearCenter.y + rearWingWidth * 0.56f)
+                    close()
+                }
+                drawPath(path = finPath, color = if (isLit) finFill else finFill.copy(alpha = 0.78f))
+                drawPath(
+                    path = finPath,
+                    color = ChalkIvory.copy(alpha = 0.52f),
+                    style = Stroke(width = (boardRadius * 0.0026f).coerceAtLeast(0.8f))
+                )
+            }
         }
 
         drawCircle(
@@ -1200,11 +1732,69 @@ private fun DrawScope.drawRobinHoodPin(
             center = rearCenter
         )
         drawCircle(
-            color = accentColor,
+            brush = Brush.radialGradient(
+                colors = listOf(ChalkIvory, accentColor, OcheObsidian),
+                center = rearCenter + Offset(-pinRadius * 0.2f, -pinRadius * 0.2f),
+                radius = pinRadius * 0.72f
+            ),
             radius = pinRadius * 0.54f,
             center = rearCenter
         )
     }
+}
+
+private data class SisalGrainSpec(
+    val nx: Float,
+    val ny: Float,
+    val sizeFactor: Float,
+    val isLight: Boolean,
+    val alpha: Float
+)
+
+private fun DrawScope.drawFloatingHitCallout(
+    impactPos: Offset,
+    boardCenter: Offset,
+    boardRadius: Float,
+    progress: Float,
+    text: String,
+    typeface: Typeface,
+    accentColor: Color
+) {
+    val fadeIn = (progress / 0.14f).coerceIn(0f, 1f)
+    val fadeOut = ((1f - progress) / 0.28f).coerceIn(0f, 1f)
+    val alpha = (fadeIn * fadeOut).coerceIn(0f, 1f)
+    if (alpha <= 0.01f) return
+
+    val rise = boardRadius * (0.075f + progress * 0.095f)
+    val cx = impactPos.x.coerceIn(boardCenter.x - boardRadius * 0.62f, boardCenter.x + boardRadius * 0.62f)
+    val cy = (impactPos.y - rise).coerceAtLeast(boardCenter.y - boardRadius * 0.86f)
+
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentColor.copy(alpha = alpha).toArgb()
+        textAlign = Paint.Align.CENTER
+        textSize = (boardRadius * 0.056f).coerceAtLeast(15f)
+        this.typeface = typeface
+        isFakeBoldText = true
+    }
+    val w = paint.measureText(text) + boardRadius * 0.075f
+    val h = (boardRadius * 0.098f).coerceAtLeast(24f)
+    val corner = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f)
+
+    drawRoundRect(
+        color = OcheObsidian.copy(alpha = 0.88f * alpha),
+        topLeft = Offset(cx - w / 2f, cy - h / 2f),
+        size = Size(w, h),
+        cornerRadius = corner
+    )
+    drawRoundRect(
+        color = accentColor.copy(alpha = 0.92f * alpha),
+        topLeft = Offset(cx - w / 2f, cy - h / 2f),
+        size = Size(w, h),
+        cornerRadius = corner,
+        style = Stroke(width = (boardRadius * 0.0065f).coerceAtLeast(1.4f))
+    )
+    val fm = paint.fontMetrics
+    drawContext.canvas.nativeCanvas.drawText(text, cx, cy - (fm.ascent + fm.descent) / 2f, paint)
 }
 
 /**

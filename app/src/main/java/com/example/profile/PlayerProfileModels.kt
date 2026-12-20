@@ -19,6 +19,7 @@ data class PlayerProfile(
     val userId: String = "",
     val displayName: String = "",
     val characterId: String = ThrowCharacter.MAYA.name,
+    val avatarIconId: String = PlayerAvatarIcon.CHARACTER.id,
     val homePub: String = "",
     val location: String = "",
     val dartSetup: String = "",
@@ -29,6 +30,9 @@ data class PlayerProfile(
 ) {
     fun characterOrDefault(): ThrowCharacter =
         ThrowCharacter.entries.firstOrNull { it.name == characterId } ?: ThrowCharacter.MAYA
+
+    fun avatarIconOrDefault(): PlayerAvatarIcon =
+        PlayerAvatarIcon.fromId(avatarIconId)
 
     fun hasCustomDetails(): Boolean =
         homePub.isNotBlank() || location.isNotBlank() || dartSetup.isNotBlank() || bio.isNotBlank()
@@ -52,6 +56,7 @@ data class PlayerProfile(
 data class SanitizedPlayerProfileDraft(
     val displayName: String,
     val character: ThrowCharacter,
+    val avatarIcon: PlayerAvatarIcon,
     val homePub: String,
     val location: String,
     val dartSetup: String,
@@ -62,6 +67,7 @@ object PlayerProfileValidator {
     fun sanitize(
         displayName: String,
         character: ThrowCharacter,
+        avatarIcon: PlayerAvatarIcon = PlayerAvatarIcon.CHARACTER,
         homePub: String,
         location: String,
         dartSetup: String,
@@ -75,6 +81,7 @@ object PlayerProfileValidator {
             SanitizedPlayerProfileDraft(
                 displayName = cleanName,
                 character = character,
+                avatarIcon = avatarIcon,
                 homePub = homePub.trim().take(PlayerProfile.MAX_HOME_PUB_LENGTH),
                 location = location.trim().take(PlayerProfile.MAX_LOCATION_LENGTH),
                 dartSetup = dartSetup.trim().take(PlayerProfile.MAX_DART_SETUP_LENGTH),
@@ -119,6 +126,9 @@ data class InspectedPlayerShowcase(
 
     val effectiveCharacter: ThrowCharacter
         get() = profile?.characterOrDefault() ?: fallbackCharacter
+
+    val effectiveAvatarIcon: PlayerAvatarIcon
+        get() = profile?.avatarIconOrDefault() ?: PlayerAvatarIcon.CHARACTER
 
     val effectiveHomePub: String
         get() = profile?.homePub?.takeIf { it.isNotBlank() }

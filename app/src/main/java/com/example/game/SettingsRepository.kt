@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.profile.PlayerAvatarIcon
 import com.example.ui.theme.AppPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,7 @@ class SettingsRepository(private val context: Context) {
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val DROP_RATE_PER_100 = intPreferencesKey("drop_rate_per_100")
         val SELECTED_CHARACTER = stringPreferencesKey("selected_character")
+        val SELECTED_AVATAR_ICON = stringPreferencesKey("selected_avatar_icon")
         val BOARD_THEME = stringPreferencesKey("board_theme")
         val DART_STYLE = stringPreferencesKey("dart_style")
         val UI_PALETTE = stringPreferencesKey("ui_palette")
@@ -60,6 +62,7 @@ class SettingsRepository(private val context: Context) {
             selectedCharacter = prefs[Keys.SELECTED_CHARACTER]?.let {
                 runCatching { ThrowCharacter.valueOf(it) }.getOrNull()
             } ?: ThrowCharacter.MAYA,
+            selectedAvatarIcon = PlayerAvatarIcon.fromId(prefs[Keys.SELECTED_AVATAR_ICON]),
             boardTheme = prefs[Keys.BOARD_THEME]?.let {
                 runCatching { BoardTheme.valueOf(it) }.getOrNull()
             } ?: BoardTheme.CLASSIC_PUB,
@@ -120,6 +123,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun updateSelectedCharacter(character: ThrowCharacter) {
         context.settingsDataStore.edit { it[Keys.SELECTED_CHARACTER] = character.name }
+    }
+
+    suspend fun updateSelectedAvatarIcon(icon: PlayerAvatarIcon) {
+        context.settingsDataStore.edit { it[Keys.SELECTED_AVATAR_ICON] = icon.id }
     }
 
     suspend fun updateBoardTheme(theme: BoardTheme) {

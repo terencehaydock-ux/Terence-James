@@ -341,10 +341,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function isValidAvatarIconId(iconId) {
+      return iconId is string && iconId in [
+        'CHARACTER', 'BULLSEYE', 'CROWN', 'LIGHTNING', 'FLAME', 'TROPHY',
+        'SHIELD', 'STAR', 'DIAMOND', 'PUB_MUG', 'PRECISION', 'ROCKET'
+      ];
+    }
+
     function isValidPlayerProfile(data) {
       return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
              data.characterId is string && data.characterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
+             (!('avatarIconId' in data) || isValidAvatarIconId(data.avatarIconId)) &&
              data.homePub is string && data.homePub.size() <= 60 &&
              data.location is string && data.location.size() <= 50 &&
              data.dartSetup is string && data.dartSetup.size() <= 60 &&
@@ -375,8 +383,8 @@ service cloud.firestore {
                          'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'userId', 'displayName', 'characterId', 'homePub',
-                         'location', 'dartSetup', 'bio', 'visibility',
+                         'userId', 'displayName', 'characterId', 'avatarIconId',
+                         'homePub', 'location', 'dartSetup', 'bio', 'visibility',
                          'createdAt', 'updatedAt'
                        ]) &&
                        isValidPlayerProfile(incoming());
@@ -391,8 +399,8 @@ service cloud.firestore {
                        incoming().visibility == existing().visibility &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'displayName', 'characterId', 'homePub', 'location',
-                         'dartSetup', 'bio', 'updatedAt'
+                         'displayName', 'characterId', 'avatarIconId', 'homePub',
+                         'location', 'dartSetup', 'bio', 'updatedAt'
                        ]);
 
       // Delete: owner-only so a player can remove their own profile
@@ -448,6 +456,83 @@ service cloud.firestore {
                        isValidId(userId) &&
                        isValidId(friendId) &&
                        request.auth.uid == userId;
+    }
+
+    function isValidPubKey(key) {
+      return key is string &&
+             key.size() >= 1 &&
+             key.size() <= 64 &&
+             key.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function isValidPubLeagueSubmission(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.characterId is string && data.characterId in ['MAYA', 'ARTHUR', 'DEVON', 'CHROME_9', 'BARON', 'VIPER', 'CHROME'] &&
+             data.targetRing is string && data.targetRing in ['DOUBLES', 'TREBLES'] &&
+             data.visibility is string && data.visibility == 'NATIONAL' &&
+             isValidPubKey(data.pubKey) &&
+             data.pubName is string && data.pubName.size() >= 1 && data.pubName.size() <= 60 &&
+             data.town is string && data.town.size() <= 50 &&
+             data.region is string && data.region in ['NORTH', 'MIDLANDS', 'LONDON_SOUTH', 'SCOTLAND_WALES', 'OTHER'] &&
+             data.bestTimeSeconds is int && data.bestTimeSeconds >= 1 && data.bestTimeSeconds <= 86400 &&
+             data.bestDarts is int && data.bestDarts >= 30 && data.bestDarts <= 5000 &&
+             data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.runsSubmitted is int && data.runsSubmitted >= 1 && data.runsSubmitted <= 100000 &&
+             isValidYouTubeUrl(data.youtubeUrl) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /pub_league_submissions/{submissionId} {
+      // Allow reading any existing NATIONAL pub league submission or checking existence of the caller's own doc
+      allow get: if isSignedIn() && isValidId(submissionId) && (
+        (resource == null && (submissionId == request.auth.uid + '_DOUBLES' || submissionId == request.auth.uid + '_TREBLES')) ||
+        (resource != null && (existing().visibility == 'NATIONAL' || existing().userId == request.auth.uid))
+      );
+
+      // List queries must explicitly filter by visibility == 'NATIONAL' and a valid targetRing
+      allow list: if isSignedIn() &&
+                     existing().visibility == 'NATIONAL' &&
+                     existing().targetRing in ['DOUBLES', 'TREBLES'];
+
+      // Create: strictly keyed by {uid}_{targetRing}, exact allowlisted keys, valid schema & timestamps
+      allow create: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'characterId', 'targetRing', 'visibility',
+                         'pubKey', 'pubName', 'town', 'region',
+                         'bestTimeSeconds', 'bestDarts', 'accuracyPercent', 'runsSubmitted',
+                         'youtubeUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'characterId', 'targetRing', 'visibility',
+                         'pubKey', 'pubName', 'town', 'region',
+                         'bestTimeSeconds', 'bestDarts', 'accuracyPercent', 'runsSubmitted',
+                         'youtubeUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPubLeagueSubmission(incoming()) &&
+                       submissionId == request.auth.uid + '_' + incoming().targetRing;
+
+      // Update: owner-only, validation-first, immutable identity/ring/visibility/createdAt, strict affectedKeys allowlist
+      allow update: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       isValidPubLeagueSubmission(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().targetRing == existing().targetRing &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'characterId', 'pubKey', 'pubName', 'town', 'region',
+                         'bestTimeSeconds', 'bestDarts', 'accuracyPercent', 'runsSubmitted',
+                         'youtubeUrl', 'updatedAt'
+                       ]);
+
+      // Delete: owner-only so a player can withdraw their own pub league submission
+      allow delete: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       existing().userId == request.auth.uid;
     }
   }
 }

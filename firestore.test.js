@@ -562,7 +562,7 @@ test("PlayerProfile rules: owner creates/updates/deletes, other players read pub
   // Unfiltered list query must fail
   await assertFails(bobDb.collection("player_profiles").get());
 
-  // Owner partial update succeeds
+  // Owner partial update succeeds (including custom avatarIconId medallion)
   await assertSucceeds(
     aliceDb
       .collection("player_profiles")
@@ -570,9 +570,21 @@ test("PlayerProfile rules: owner creates/updates/deletes, other players read pub
       .update({
         displayName: "Alice '180' Crossline",
         characterId: "CHROME_9",
+        avatarIconId: "BULLSEYE",
         homePub: "The Crown & Anchor",
         dartSetup: "24g Winmau Blackout",
         updatedAt: new Date(Date.now() - 1000),
+      })
+  );
+
+  // Rejects invalid avatarIconId values
+  await assertFails(
+    aliceDb
+      .collection("player_profiles")
+      .doc(ALICE_UID)
+      .update({
+        avatarIconId: "INVALID_HACK_ICON",
+        updatedAt: new Date(Date.now() - 800),
       })
   );
 
@@ -782,6 +794,160 @@ test("Friends subcollection rules: owner adds/lists/updates/removes friends, rej
     aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete()
   );
 });
+
+test("PubLeagueSubmission national league rules: auth, valid create/update/list/delete, and strict security bounds", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = new Date(Date.now() - 10000);
+
+  function validPubSubmission(uid, overrides = {}) {
+    return {
+      userId: uid,
+      displayName: "Callum W.",
+      characterId: "MAYA",
+      targetRing: "DOUBLES",
+      visibility: "NATIONAL",
+      pubKey: "the-crown-and-anchor",
+      pubName: "The Crown & Anchor",
+      town: "Manchester",
+      region: "NORTH",
+      bestTimeSeconds: 138,
+      bestDarts: 52,
+      accuracyPercent: 58,
+      runsSubmitted: 1,
+      youtubeUrl: "",
+      createdAt: created,
+      updatedAt: created,
+      ...overrides,
+    };
+  }
+
+  // Unauthenticated denied for list, get, and write
+  await assertFails(
+    unauthDb
+      .collection("pub_league_submissions")
+      .where("visibility", "==", "NATIONAL")
+      .where("targetRing", "==", "DOUBLES")
+      .get()
+  );
+  await assertFails(
+    unauthDb
+      .collection("pub_league_submissions")
+      .doc(`${ALICE_UID}_DOUBLES`)
+      .set(validPubSubmission(ALICE_UID))
+  );
+
+  // Owner can check own non-existent doc and create valid submission
+  const aliceDoc = aliceDb.collection("pub_league_submissions").doc(`${ALICE_UID}_DOUBLES`);
+  await assertSucceeds(aliceDoc.get());
+  await assertSucceeds(aliceDoc.set(validPubSubmission(ALICE_UID)));
+
+  // Bob submits for the same pub
+  const bobDoc = bobDb.collection("pub_league_submissions").doc(`${BOB_UID}_DOUBLES`);
+  await assertSucceeds(
+    bobDoc.set(
+      validPubSubmission(BOB_UID, {
+        displayName: "Daz Bennett",
+        bestTimeSeconds: 144,
+        bestDarts: 55,
+        youtubeUrl: "https://youtu.be/dQw4w9WgXcQ",
+      })
+    )
+  );
+
+  // Filtered national list query succeeds; unfiltered query fails
+  await assertSucceeds(
+    aliceDb
+      .collection("pub_league_submissions")
+      .where("visibility", "==", "NATIONAL")
+      .where("targetRing", "==", "DOUBLES")
+      .limit(200)
+      .get()
+  );
+  await assertFails(aliceDb.collection("pub_league_submissions").get());
+
+  // Owner partial update succeeds (improving time, town, region, YouTube proof)
+  await assertSucceeds(
+    aliceDoc.update({
+      bestTimeSeconds: 131,
+      bestDarts: 48,
+      accuracyPercent: 63,
+      runsSubmitted: 2,
+      town: "Salford, Manchester",
+      region: "NORTH",
+      youtubeUrl: "https://youtube.com/shorts/abc123XYZ",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Cross-user update and delete rejected
+  await assertFails(
+    bobDb
+      .collection("pub_league_submissions")
+      .doc(`${ALICE_UID}_DOUBLES`)
+      .update({
+        bestTimeSeconds: 999,
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+  await assertFails(
+    bobDb.collection("pub_league_submissions").doc(`${ALICE_UID}_DOUBLES`).delete()
+  );
+
+  // Rejects mismatched doc ID, ghost field, invalid region, invalid pubKey, impossible darts (< 30), phishing URL, immutable createdAt, and future timestamp
+  await assertFails(
+    aliceDb
+      .collection("pub_league_submissions")
+      .doc(`${ALICE_UID}_TREBLES`)
+      .set(validPubSubmission(ALICE_UID, { targetRing: "DOUBLES" }))
+  );
+  await assertFails(
+    aliceDb
+      .collection("pub_league_submissions")
+      .doc(`${ALICE_UID}_TREBLES`)
+      .set(validPubSubmission(ALICE_UID, { targetRing: "TREBLES", isAdmin: true }))
+  );
+  await assertFails(
+    aliceDoc.update({
+      region: "MARS",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(
+    aliceDoc.update({
+      pubKey: "Invalid Key With Spaces!",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(
+    aliceDoc.update({
+      bestDarts: 15,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(
+    aliceDoc.update({
+      youtubeUrl: "https://evil.example.com/watch?v=1234567",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(
+    aliceDoc.update({
+      createdAt: new Date(Date.now() - 300),
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertFails(
+    aliceDoc.update({
+      updatedAt: new Date(Date.now() + 60000),
+    })
+  );
+
+  // Owner can withdraw their own pub league submission
+  await assertSucceeds(aliceDoc.delete());
+});
+
 
 
 

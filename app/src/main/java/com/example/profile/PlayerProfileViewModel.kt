@@ -53,6 +53,7 @@ class PlayerProfileViewModel(
     fun saveMyProfile(
         displayName: String,
         character: ThrowCharacter,
+        avatarIcon: PlayerAvatarIcon = PlayerAvatarIcon.CHARACTER,
         homePub: String,
         location: String,
         dartSetup: String,
@@ -64,6 +65,7 @@ class PlayerProfileViewModel(
             val result = repository.saveMyProfile(
                 displayName = displayName,
                 character = character,
+                avatarIcon = avatarIcon,
                 homePub = homePub,
                 location = location,
                 dartSetup = dartSetup,
@@ -79,6 +81,21 @@ class PlayerProfileViewModel(
                         error.localizedMessage ?: "Couldn't save your profile right now."
                     )
                 }
+            )
+        }
+    }
+
+    fun updateAvatarIcon(
+        avatarIcon: PlayerAvatarIcon,
+        character: ThrowCharacter,
+        fallbackHomePub: String = ""
+    ) {
+        viewModelScope.launch {
+            repository.updateMyAvatarIcon(
+                avatarIcon = avatarIcon,
+                fallbackDisplayName = defaultDisplayName,
+                character = character,
+                fallbackHomePub = fallbackHomePub
             )
         }
     }

@@ -87,6 +87,8 @@ import com.example.competition.FriendsRepository
 import com.example.competition.FriendsViewModel
 import com.example.competition.GlobalLeaderboardRepository
 import com.example.competition.GlobalLeaderboardViewModel
+import com.example.competition.PubLeagueRepository
+import com.example.competition.PubLeagueViewModel
 import com.example.competition.attemptAutoSignIn
 import com.example.competition.authStateFlow
 import com.example.competition.publicCompetitionName
@@ -110,6 +112,7 @@ import com.example.practice.RecordedCircuitAttempt
 import com.example.profile.PlayerProfileRepository
 import com.example.profile.PlayerProfileUiState
 import com.example.profile.PlayerProfileViewModel
+import com.example.ui.components.ArenaAtmosphereLayer
 import com.example.ui.components.ArenaLayoutMode
 import com.example.ui.components.ArenaLayoutPolicy
 import com.example.ui.components.ArenaNavigationRail
@@ -124,6 +127,8 @@ import com.example.ui.components.MyPlayerProfileSheet
 import com.example.ui.components.ProUnlockSheet
 import com.example.ui.components.SequenceModalSheet
 import com.example.ui.components.SettingsSheet
+import com.example.ui.components.ShareStageCornerPill
+import com.example.ui.components.SocialShareStageDialog
 import com.example.ui.components.TargetControlDeck
 import com.example.ui.components.TargetSequenceStrip
 import com.example.ui.components.VersusHudBanner
@@ -148,6 +153,7 @@ fun CrosslineGameScreen(
     var showCharacterSheet by remember { mutableStateOf(false) }
     var showProfileSheet by remember { mutableStateOf(false) }
     var showLiveCamera by remember { mutableStateOf(false) }
+    var showShareStageDialog by remember { mutableStateOf(false) }
     var lastRecordedAttempt by remember { mutableStateOf<RecordedCircuitAttempt?>(null) }
     var activeLeaderboardViewModel by remember { mutableStateOf<GlobalLeaderboardViewModel?>(null) }
     var cachedProfileName by remember(currentUser?.uid) {
@@ -286,31 +292,40 @@ fun CrosslineGameScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        activePalette.bgTop,
-                        activePalette.bgBottom,
-                        activePalette.bgBottom
+            .background(activePalette.bgBottom)
+    ) {
+        // Edge-to-edge championship pub darts arena backdrop artwork
+        Image(
+            painter = painterResource(id = R.drawable.img_arena_backdrop_1797335478816),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        // Dynamic palette color-grading wash & overhead oche spotlight vignette
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            activePalette.bgTop.copy(alpha = 0.56f),
+                            activePalette.bgBottom.copy(alpha = 0.70f),
+                            activePalette.bgBottom.copy(alpha = 0.88f)
+                        )
                     )
                 )
-            )
-            .background(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        activePalette.primaryAccent.copy(alpha = 0.14f),
-                        activePalette.secondaryAccent.copy(alpha = 0.05f),
-                        androidx.compose.ui.graphics.Color.Transparent
-                    ),
-                    radius = 950f
-                )
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
+        )
+        // Animated volumetric oche lamp beam & floating dust motes
+        ArenaAtmosphereLayer(
+            palette = activePalette,
+            modifier = Modifier.fillMaxSize()
+        )
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
             val layoutMode = ArenaLayoutPolicy.classify(
                 widthDp = maxWidth.value,
@@ -402,6 +417,13 @@ fun CrosslineGameScreen(
                                     .padding(top = 2.dp, end = 2.dp)
                             )
                         }
+                        ShareStageCornerPill(
+                            palette = activePalette,
+                            onClick = { showShareStageDialog = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(bottom = 2.dp, end = 2.dp)
+                        )
                     }
 
                     // Right Unified Command Console (scrollable on short screens so nothing ever clips)
@@ -604,6 +626,13 @@ fun CrosslineGameScreen(
                                     .padding(top = 2.dp, end = 4.dp)
                             )
                         }
+                        ShareStageCornerPill(
+                            palette = activePalette,
+                            onClick = { showShareStageDialog = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(bottom = 2.dp, end = 4.dp)
+                        )
                     }
 
                     Column(
@@ -642,6 +671,15 @@ fun CrosslineGameScreen(
             isProUnlocked = state.isProUnlocked,
             onSelectCharacter = viewModel::setSelectedCharacter,
             onDismiss = { showCharacterSheet = false }
+        )
+    }
+
+    if (showShareStageDialog) {
+        SocialShareStageDialog(
+            state = state,
+            homePubName = cachedHomePub,
+            palette = activePalette,
+            onDismiss = { showShareStageDialog = false }
         )
     }
 
@@ -759,6 +797,22 @@ fun CrosslineGameScreen(
                 }
             )
 
+            val pubLeagueViewModel: PubLeagueViewModel = viewModel(
+                key = "pub_league_${signedInUser.uid}",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        PubLeagueViewModel(
+                            repository = PubLeagueRepository(app),
+                            currentUserId = signedInUser.uid,
+                            defaultDisplayName = signedInUser.publicCompetitionName()
+                        )
+                    }
+                }
+            )
+
             val myProfileState by playerProfileViewModel.myProfileState.collectAsStateWithLifecycle()
             val doublesBoardState by leaderboardViewModel.doublesLeaderboard.collectAsStateWithLifecycle()
             val treblesBoardState by leaderboardViewModel.treblesLeaderboard.collectAsStateWithLifecycle()
@@ -807,13 +861,14 @@ fun CrosslineGameScreen(
                 }
             }
 
-            // Sync personal records, streaks, custom profile nickname, and home pub to global competition whenever updated
+            // Sync personal records, streaks, custom profile nickname, and home pub to global competition & national pub league whenever updated
             LaunchedEffect(
                 state.highScores,
                 state.settings.selectedCharacter,
                 state.settings.pubTeamName,
                 myProfile?.displayName,
-                myProfile?.homePub
+                myProfile?.homePub,
+                myProfile?.location
             ) {
                 val effectivePub = myProfile?.homePub?.takeIf { it.isNotBlank() } ?: state.settings.pubTeamName
                 leaderboardViewModel.syncAllLocalRecords(
@@ -822,6 +877,18 @@ fun CrosslineGameScreen(
                     registeredPubName = effectivePub,
                     displayNameOverride = myProfile?.displayName
                 )
+                pubLeagueViewModel.syncLocalRecordsToPubLeague(
+                    records = state.highScores,
+                    character = state.settings.selectedCharacter,
+                    pubName = effectivePub,
+                    locationHint = myProfile?.location.orEmpty(),
+                    displayNameOverride = myProfile?.displayName
+                )
+            }
+
+            LaunchedEffect(myProfile?.avatarIconId) {
+                val cloudIcon = myProfile?.avatarIconOrDefault() ?: return@LaunchedEffect
+                viewModel.syncAvatarIconFromCloud(cloudIcon)
             }
 
             if (showProfileSheet) {
@@ -834,17 +901,27 @@ fun CrosslineGameScreen(
                 MyPlayerProfileSheet(
                     profileViewModel = playerProfileViewModel,
                     selectedCharacter = state.settings.selectedCharacter,
+                    selectedAvatarIcon = state.settings.selectedAvatarIcon,
                     localRecords = state.highScores,
                     doublesCloudEntry = myDoublesEntry,
                     treblesCloudEntry = myTreblesEntry,
                     savedPubName = state.settings.pubTeamName,
                     palette = activePalette,
+                    onSelectAvatarIcon = viewModel::setSelectedAvatarIcon,
                     onProfileSaved = { savedName, savedHomePub ->
                         cachedProfileName = savedName
+                        val effectivePub = savedHomePub.ifBlank { state.settings.pubTeamName }
                         leaderboardViewModel.syncAllLocalRecords(
                             records = state.highScores,
                             character = state.settings.selectedCharacter,
-                            registeredPubName = savedHomePub.ifBlank { state.settings.pubTeamName },
+                            registeredPubName = effectivePub,
+                            displayNameOverride = savedName
+                        )
+                        pubLeagueViewModel.syncLocalRecordsToPubLeague(
+                            records = state.highScores,
+                            character = state.settings.selectedCharacter,
+                            pubName = effectivePub,
+                            locationHint = myProfile?.location.orEmpty(),
                             displayNameOverride = savedName
                         )
                     },
@@ -869,6 +946,7 @@ fun CrosslineGameScreen(
                     activeHitStreak = state.currentHitStreak,
                     activeRunInProgress = state.totalDartsThrown > 0 && !state.isGameComplete,
                     leaderboardViewModel = leaderboardViewModel,
+                    pubLeagueViewModel = pubLeagueViewModel,
                     friendsViewModel = friendsViewModel,
                     profileViewModel = playerProfileViewModel,
                     savedPubName = cachedHomePub,
@@ -927,11 +1005,13 @@ fun CrosslineGameScreen(
             MyPlayerProfileSheet(
                 profileViewModel = null,
                 selectedCharacter = state.settings.selectedCharacter,
+                selectedAvatarIcon = state.settings.selectedAvatarIcon,
                 localRecords = state.highScores,
                 doublesCloudEntry = null,
                 treblesCloudEntry = null,
                 savedPubName = state.settings.pubTeamName,
                 palette = activePalette,
+                onSelectAvatarIcon = viewModel::setSelectedAvatarIcon,
                 onProfileSaved = { _, _ -> },
                 onOpenCompetitionVideos = {
                     showProfileSheet = false
@@ -1221,20 +1301,56 @@ private fun TopHeaderBar(
             }
         }
 
-        // User-Friendly Labeled Quick Action Dock (6 even accessible touch targets)
+        // User-Friendly Labeled Quick Action Dock with brushed-metal glass gradient & specular top rim
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = palette.surface.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, palette.border.copy(alpha = 0.9f))
+            shape = RoundedCornerShape(13.dp),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            border = BorderStroke(
+                1.dp,
+                Brush.verticalGradient(
+                    colors = listOf(
+                        palette.primaryBright.copy(alpha = 0.42f),
+                        palette.border.copy(alpha = 0.85f),
+                        palette.bgBottom.copy(alpha = 0.9f)
+                    )
+                )
+            )
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(if (compact) 2.5.dp else 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.5.dp else 3.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                palette.surfaceElevated.copy(alpha = 0.94f),
+                                palette.surface.copy(alpha = 0.92f),
+                                palette.bgBottom.copy(alpha = 0.95f)
+                            )
+                        )
+                    )
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    palette.primaryBright.copy(alpha = 0.55f),
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                )
+                            )
+                        )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(if (compact) 2.5.dp else 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 2.5.dp else 3.dp)
+                ) {
                 // 1. Thrower Character Picker
                 HeaderActionSlot(
                     label = selectedCharacter.shortName,
@@ -1380,6 +1496,7 @@ private fun TopHeaderBar(
                         )
                     }
                 )
+            }
             }
         }
     }

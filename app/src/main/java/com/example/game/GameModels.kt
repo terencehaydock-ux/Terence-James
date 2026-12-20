@@ -195,6 +195,7 @@ data class GameSettings(
     val hapticsEnabled: Boolean = true,
     val dropRatePer100: Int = 2, // Realistic average ~2 dropped/bounced darts per 100 throws
     val selectedCharacter: ThrowCharacter = ThrowCharacter.MAYA,
+    val selectedAvatarIcon: com.example.profile.PlayerAvatarIcon = com.example.profile.PlayerAvatarIcon.CHARACTER,
     val boardTheme: BoardTheme = BoardTheme.CLASSIC_PUB,
     val dartStyle: DartStyle = DartStyle.CHARACTER_SIGNATURE,
     val appPalette: AppPalette = AppPalette.CLASSIC_BRASS,

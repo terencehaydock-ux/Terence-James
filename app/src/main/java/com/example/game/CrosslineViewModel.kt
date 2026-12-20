@@ -658,6 +658,20 @@ class CrosslineViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { settingsRepository.updateSelectedCharacter(character) }
     }
 
+    fun setSelectedAvatarIcon(icon: com.example.profile.PlayerAvatarIcon) {
+        if (_uiState.value.settings.selectedAvatarIcon != icon) {
+            soundManager.playCosmeticEquip()
+        }
+        _uiState.update { it.copy(settings = it.settings.copy(selectedAvatarIcon = icon)) }
+        viewModelScope.launch { settingsRepository.updateSelectedAvatarIcon(icon) }
+    }
+
+    fun syncAvatarIconFromCloud(icon: com.example.profile.PlayerAvatarIcon) {
+        if (_uiState.value.settings.selectedAvatarIcon == icon) return
+        _uiState.update { it.copy(settings = it.settings.copy(selectedAvatarIcon = icon)) }
+        viewModelScope.launch { settingsRepository.updateSelectedAvatarIcon(icon) }
+    }
+
     fun setBoardTheme(theme: BoardTheme) {
         val current = _uiState.value
         if (theme.requiresUnlock && !current.isProUnlocked) {

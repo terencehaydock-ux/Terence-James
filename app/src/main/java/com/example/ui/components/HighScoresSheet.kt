@@ -59,6 +59,7 @@ import com.example.R
 import com.example.competition.FriendsUiState
 import com.example.competition.FriendsViewModel
 import com.example.competition.GlobalLeaderboardViewModel
+import com.example.competition.PubLeagueViewModel
 import com.example.game.CompletedRunEntry
 import com.example.game.HighScoreRecords
 import com.example.game.HighScoreRepository
@@ -98,6 +99,7 @@ fun HighScoresSheet(
     activeHitStreak: Int,
     activeRunInProgress: Boolean,
     leaderboardViewModel: GlobalLeaderboardViewModel?,
+    pubLeagueViewModel: PubLeagueViewModel? = null,
     friendsViewModel: FriendsViewModel? = null,
     profileViewModel: PlayerProfileViewModel? = null,
     savedPubName: String = "",
@@ -266,6 +268,7 @@ fun HighScoresSheet(
                 if (leaderboardViewModel != null) {
                     GlobalCompetitionLeaderboard(
                         leaderboardViewModel = leaderboardViewModel,
+                        pubLeagueViewModel = pubLeagueViewModel,
                         friendsViewModel = friendsViewModel,
                         profileViewModel = profileViewModel,
                         selectedRing = selectedRing,

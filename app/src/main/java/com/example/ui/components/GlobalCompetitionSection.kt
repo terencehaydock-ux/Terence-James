@@ -94,6 +94,10 @@ import com.example.competition.GlobalLeaderboardEntry
 import com.example.competition.GlobalLeaderboardViewModel
 import com.example.competition.LeaderboardTimeComparator
 import com.example.competition.LeaderboardUiState
+import com.example.competition.PubLeagueActionStatus
+import com.example.competition.PubLeagueRegion
+import com.example.competition.PubLeagueUiState
+import com.example.competition.PubLeagueViewModel
 import com.example.competition.Top8QuarterFinalMatch
 import com.example.competition.YouTubeUrlHelper
 import com.example.competition.onGoogleSignInClicked
@@ -277,6 +281,7 @@ fun GlobalCompetitionSignInCard(
 @Composable
 fun GlobalCompetitionLeaderboard(
     leaderboardViewModel: GlobalLeaderboardViewModel,
+    pubLeagueViewModel: PubLeagueViewModel? = null,
     friendsViewModel: FriendsViewModel? = null,
     profileViewModel: PlayerProfileViewModel?,
     selectedRing: TargetRing,
@@ -296,6 +301,10 @@ fun GlobalCompetitionLeaderboard(
     val doublesState by leaderboardViewModel.doublesLeaderboard.collectAsStateWithLifecycle()
     val treblesState by leaderboardViewModel.treblesLeaderboard.collectAsStateWithLifecycle()
     val syncStatus by leaderboardViewModel.syncStatus.collectAsStateWithLifecycle()
+    val pubDoublesState = pubLeagueViewModel?.doublesSubmissions?.collectAsStateWithLifecycle()?.value
+    val pubTreblesState = pubLeagueViewModel?.treblesSubmissions?.collectAsStateWithLifecycle()?.value
+    val pubActionStatus = pubLeagueViewModel?.actionStatus?.collectAsStateWithLifecycle()?.value
+        ?: PubLeagueActionStatus.Idle
     val friendsState = friendsViewModel?.friendsState?.collectAsStateWithLifecycle()?.value
     val friendActionStatus = friendsViewModel?.actionStatus?.collectAsStateWithLifecycle()?.value
         ?: FriendActionStatus.Idle
@@ -499,6 +508,20 @@ fun GlobalCompetitionLeaderboard(
                     localScores = localRecords.forRing(selectedRing),
                     onSuccess = { showVideoSubmitDialog = false }
                 )
+                if (venueType == ChallengeVenueType.IN_A_PUB && venueName.isNotBlank()) {
+                    val locHint = myCustomProfile?.location.orEmpty()
+                    pubLeagueViewModel?.submitPubRun(
+                        ring = selectedRing,
+                        displayName = customName,
+                        character = selectedCharacter,
+                        pubName = venueName,
+                        town = locHint,
+                        region = PubLeagueRegion.inferFromLocation(locHint.ifBlank { venueName }),
+                        timeSeconds = timeSeconds,
+                        darts = darts.toLong(),
+                        youtubeUrlInput = youtubeUrl
+                    )
+                }
             }
         )
     }
@@ -647,8 +670,15 @@ fun GlobalCompetitionLeaderboard(
         }
 
         if (isPubLeagueScope) {
-            when (activeState) {
-                LeaderboardUiState.Loading -> {
+            val activePubState = if (selectedRing == TargetRing.DOUBLES) pubDoublesState else pubTreblesState
+            val livePubSubmissions = (activePubState as? PubLeagueUiState.Success)?.submissions.orEmpty()
+            val bothLoading = activeState is LeaderboardUiState.Loading &&
+                (activePubState == null || activePubState is PubLeagueUiState.Loading)
+            val bothErrored = activeState is LeaderboardUiState.Error &&
+                (activePubState == null || activePubState is PubLeagueUiState.Error)
+
+            when {
+                bothLoading -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -662,7 +692,10 @@ fun GlobalCompetitionLeaderboard(
                         )
                     }
                 }
-                is LeaderboardUiState.Error -> {
+                bothErrored -> {
+                    val errorMsg = (activePubState as? PubLeagueUiState.Error)?.message
+                        ?: (activeState as? LeaderboardUiState.Error)?.message
+                        ?: ""
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
@@ -688,7 +721,7 @@ fun GlobalCompetitionLeaderboard(
                                 color = ChalkIvory
                             )
                             Text(
-                                text = activeState.message,
+                                text = errorMsg,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = PewterMuted,
                                 textAlign = TextAlign.Center
@@ -696,13 +729,39 @@ fun GlobalCompetitionLeaderboard(
                         }
                     }
                 }
-                is LeaderboardUiState.Success -> {
+                else -> {
                     PubLeagueSection(
-                        allGlobalEntries = activeState.entries,
+                        liveSubmissions = livePubSubmissions,
+                        allGlobalEntries = allGlobalEntriesForRing,
+                        actionStatus = pubActionStatus,
                         selectedRing = selectedRing,
                         currentUserId = leaderboardViewModel.currentUserId,
+                        defaultDisplayName = effectiveMyName,
                         homePubName = myCustomProfile?.homePub?.takeIf { it.isNotBlank() } ?: savedPubName,
+                        homeLocation = myCustomProfile?.location.orEmpty(),
+                        localModeScores = localRecords.forRing(selectedRing),
+                        lastRecordedAttempt = lastRecordedAttempt,
                         palette = palette,
+                        onSubmitPubRun = { name, pub, town, region, timeSecs, darts, youtubeUrl, onDone ->
+                            pubLeagueViewModel?.submitPubRun(
+                                ring = selectedRing,
+                                displayName = name,
+                                character = selectedCharacter,
+                                pubName = pub,
+                                town = town,
+                                region = region,
+                                timeSeconds = timeSecs,
+                                darts = darts,
+                                youtubeUrlInput = youtubeUrl,
+                                onSuccess = { onDone() }
+                            )
+                        },
+                        onWithdrawMySubmission = {
+                            pubLeagueViewModel?.withdrawMySubmission(selectedRing)
+                        },
+                        onClearActionStatus = {
+                            pubLeagueViewModel?.clearActionStatus()
+                        },
                         onInspectPlayer = openInspectForEntry,
                         onWatchVideo = openYouTubeUrl,
                         onOpenMyProfile = onOpenMyProfile,
